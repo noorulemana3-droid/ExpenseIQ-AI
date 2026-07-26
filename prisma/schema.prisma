@@ -1,0 +1,27 @@
+// Prisma schema — maps the Expense model onto Supabase PostgreSQL.
+// Auth users live in Supabase Auth (auth.users); we store their UUID as userId.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  title     String
+  amount    Decimal  @db.Decimal(12, 2)
+  category  String
+  date      DateTime
+  notes     String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("expenses")
+}
