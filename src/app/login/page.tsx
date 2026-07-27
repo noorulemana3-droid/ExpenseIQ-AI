@@ -68,8 +68,8 @@ export default function LoginPage() {
           <div className="mt-4 rounded-xl border border-warning-border bg-warning-bg px-3 py-3 text-sm text-warning">
             <p className="font-semibold">Email login disabled?</p>
             <p className="mt-1 opacity-90">
-              Supabase → Authentication → Providers → Email: enable Email, turn
-              off Confirm email.
+              Supabase → Authentication → Providers → Email: enable Email.
+              Then Providers → User Signups: turn off Confirm email.
             </p>
           </div>
 

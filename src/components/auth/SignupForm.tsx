@@ -53,7 +53,7 @@ export function SignupForm() {
       }
 
       setMessage(
-        "Account created, but email confirmation is still required and Supabase email often does not arrive. Disable “Confirm email” in Supabase (Authentication → Providers → Email), then sign in with the same email and password.",
+        "Account created, but email confirmation is still required and Supabase email often does not arrive. Disable “Confirm email” in Supabase (Authentication → Providers → User Signups), then sign in with the same email and password.",
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign up failed.");

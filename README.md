@@ -98,7 +98,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=...
 EXPO_PUBLIC_API_URL=http://YOUR_LAN_IP:3000
 ```
 
-In Supabase Auth: enable Email; disable “Confirm email” for smoother demos. Apply Realtime SQL:
+In Supabase Auth: enable Email; under **Providers → User Signups**, disable “Confirm email” for smoother demos. Apply Realtime SQL:
 
 ```bash
 npx prisma db execute --file prisma/realtime.sql --schema prisma/schema.prisma

@@ -30,7 +30,8 @@ export default function SignupPage() {
               disabled”)
             </li>
             <li>
-              Disable <strong>Confirm email</strong> so you can sign up without
+              Open <strong>Authentication → Providers → User Signups</strong> and
+              disable <strong>Confirm email</strong> so you can sign up without
               receiving mail
             </li>
             <li>Save, then try signup / login again</li>
