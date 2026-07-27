@@ -1,6 +1,6 @@
-/** Shared brand mark — ExpenseIQ AI (wallet + sparkle). */
+/** Shared brand mark — ExpenseIQ AI (chart + trend). */
 
-import { Sparkles, Wallet } from "lucide-react";
+import { BarChart3, TrendingUp } from "lucide-react";
 
 type BrandLogoProps = {
   size?: "sm" | "md" | "lg";
@@ -27,12 +27,12 @@ export function BrandLogo({
 }: BrandLogoProps) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <span
-        className={`brand-mark relative ${box[size]}`}
-        aria-hidden
-      >
-        <Wallet className={`${iconSize[size]} text-white`} strokeWidth={2.25} />
-        <Sparkles
+      <span className={`brand-mark relative ${box[size]}`} aria-hidden>
+        <BarChart3
+          className={`${iconSize[size]} text-white`}
+          strokeWidth={2.25}
+        />
+        <TrendingUp
           className="absolute -right-1 -top-1 h-3 w-3 text-accent-cyan"
           strokeWidth={2.5}
         />

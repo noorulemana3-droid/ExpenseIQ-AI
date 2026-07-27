@@ -99,15 +99,15 @@ export function drawCategoryBarChart({
   const chartWidth = width - padding.left - padding.right;
   const chartHeight = height - padding.top - padding.bottom;
 
-  // Soft background matching Ocean Ledger theme
-  context.fillStyle = "#f8fafc";
+  // Soft background matching ExpenseIQ dark theme
+  context.fillStyle = "#0b1224";
   context.fillRect(0, 0, width, height);
 
   const maxTotal = Math.max(...totals.map((item) => item.total), 1);
   const niceMax = niceCeiling(maxTotal);
 
   // --- Axes (stroke paths) ---
-  context.strokeStyle = "#94a3b8";
+  context.strokeStyle = "rgba(148, 163, 184, 0.45)";
   context.lineWidth = 1.5;
   context.beginPath();
   // Y-axis
@@ -118,8 +118,8 @@ export function drawCategoryBarChart({
   context.stroke();
 
   // Horizontal grid + Y-axis tick labels
-  context.fillStyle = "#5a6b7d";
-  context.font = "12px Outfit, system-ui, sans-serif";
+  context.fillStyle = "#94a3b8";
+  context.font = "12px Inter, system-ui, sans-serif";
   context.textAlign = "right";
   context.textBaseline = "middle";
 
@@ -128,45 +128,48 @@ export function drawCategoryBarChart({
     const value = (niceMax / ticks) * i;
     const y = padding.top + chartHeight - (value / niceMax) * chartHeight;
 
-    context.strokeStyle = "#d7e2ec";
+    context.strokeStyle = "rgba(148, 163, 184, 0.14)";
     context.lineWidth = 1;
     context.beginPath();
     context.moveTo(padding.left, y);
     context.lineTo(padding.left + chartWidth, y);
     context.stroke();
 
-    context.fillStyle = "#5a6b7d";
+    context.fillStyle = "#94a3b8";
     context.fillText(formatAxisAmount(value), padding.left - 8, y);
   }
 
-  // --- Bars ---
+  // --- Bars (blue / indigo / cyan gradients) ---
   const gap = 12;
   const barWidth = Math.max(
     12,
     (chartWidth - gap * (totals.length + 1)) / totals.length,
   );
-  const colors = [
-    "#0c6a8f",
-    "#1d7a5a",
-    "#b45309",
-    "#b42318",
-    "#475569",
-    "#0f4c81",
+  const colorPairs: [string, string][] = [
+    ["#6366f1", "#3b82f6"],
+    ["#06b6d4", "#22d3ee"],
+    ["#6366f1", "#3b82f6"],
+    ["#06b6d4", "#22d3ee"],
+    ["#6366f1", "#3b82f6"],
+    ["#06b6d4", "#22d3ee"],
   ];
 
   totals.forEach((item, index) => {
     const barHeight = (item.total / niceMax) * chartHeight;
     const x = padding.left + gap + index * (barWidth + gap);
     const y = padding.top + chartHeight - barHeight;
+    const [from, to] = colorPairs[index % colorPairs.length];
+    const gradient = context.createLinearGradient(x, y, x, y + barHeight);
+    gradient.addColorStop(0, from);
+    gradient.addColorStop(1, to);
 
-    // Bar body
-    context.fillStyle = colors[index % colors.length];
-    roundRect(context, x, y, barWidth, Math.max(barHeight, item.total > 0 ? 2 : 0), 6);
+    context.fillStyle = gradient;
+    roundRect(context, x, y, barWidth, Math.max(barHeight, item.total > 0 ? 2 : 0), 8);
     context.fill();
 
     // Amount above bar
-    context.fillStyle = "#0f1c2e";
-    context.font = "600 11px Outfit, system-ui, sans-serif";
+    context.fillStyle = "#e2e8f0";
+    context.font = "600 11px Inter, system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "bottom";
     if (item.total > 0) {
@@ -174,8 +177,8 @@ export function drawCategoryBarChart({
     }
 
     // Category label under X-axis
-    context.fillStyle = "#334155";
-    context.font = "11px Outfit, system-ui, sans-serif";
+    context.fillStyle = "#94a3b8";
+    context.font = "11px Inter, system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "top";
     wrapLabel(

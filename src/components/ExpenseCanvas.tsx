@@ -95,45 +95,52 @@ export function ExpenseCanvas({ expenses }: ExpenseCanvasProps) {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          Drawn with the HTML Canvas API (no chart libraries).
-        </p>
-        <button
-          type="button"
-          onClick={scheduleDraw}
-          className="btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"
-        >
-          <RefreshCw className="h-4 w-4" aria-hidden />
-          Refresh Chart
-        </button>
-      </div>
-
-      <div
-        ref={containerRef}
-        className="glass-card overflow-hidden p-3 sm:p-4"
-      >
-        <canvas
-          ref={canvasRef}
-          role="img"
-          aria-label="Bar chart of total expenses by category"
-          className="mx-auto block max-w-full"
-        />
-      </div>
-
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {totals.map((item) => (
-          <li key={item.category} className="glass-card px-3 py-2.5 text-sm">
-            <span className="text-muted">{item.category}</span>
-            <p className="font-amount font-semibold tabular-nums">
-              {item.total.toLocaleString("en-US", {
-                style: "currency",
-                currency: "USD",
-              })}
+      <div className="glass-card overflow-hidden p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold">
+              Spending by Category
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">
+              Total amount spent across different categories.
             </p>
-          </li>
-        ))}
-      </ul>
+          </div>
+          <button
+            type="button"
+            onClick={scheduleDraw}
+            className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            Refresh Chart
+          </button>
+        </div>
+
+        <div ref={containerRef} className="overflow-hidden rounded-xl">
+          <canvas
+            ref={canvasRef}
+            role="img"
+            aria-label="Bar chart of total expenses by category"
+            className="mx-auto block max-w-full"
+          />
+        </div>
+
+        <ul className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          {totals.map((item) => (
+            <li
+              key={item.category}
+              className="rounded-xl bg-surface-muted px-3 py-2.5 text-sm"
+            >
+              <span className="text-muted">{item.category}</span>
+              <p className="font-amount font-semibold tabular-nums">
+                {item.total.toLocaleString("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                })}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

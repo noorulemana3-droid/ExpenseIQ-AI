@@ -12,12 +12,20 @@ import { ToastStack, useToasts } from "@/components/ui/Toast";
 import { useRealtimeExpenses } from "@/hooks/useRealtimeExpenses";
 import type { ExpenseView } from "@/types/expense";
 import { categoryIcon } from "@/utils/categoryIcon";
+import { categoryPillClass } from "@/utils/categoryStyle";
 import { formatCurrency, formatDate } from "@/utils/format";
+import { Pencil } from "lucide-react";
 
 type ExpenseListProps = {
   initialExpenses: ExpenseView[];
   userId: string;
+  variant?: "default" | "desktop";
 };
+
+function merchantInitials(title: string) {
+  const parts = title.trim().split(/\s+/).slice(0, 2);
+  return parts.map((p) => p[0]?.toUpperCase() ?? "").join("") || "EX";
+}
 
 function FlashToastFromQuery({
   pushToast,
@@ -52,7 +60,11 @@ function FlashToastFromQuery({
   return null;
 }
 
-export function ExpenseList({ initialExpenses, userId }: ExpenseListProps) {
+export function ExpenseList({
+  initialExpenses,
+  userId,
+  variant = "default",
+}: ExpenseListProps) {
   const { toasts, pushToast, dismissToast } = useToasts();
   const onEvent = useCallback(
     (message: string) => {
@@ -67,22 +79,24 @@ export function ExpenseList({ initialExpenses, userId }: ExpenseListProps) {
     onEvent,
   });
 
+  const desktop = variant === "desktop";
+
   return (
     <div className="space-y-4">
       <Suspense fallback={null}>
         <FlashToastFromQuery pushToast={pushToast} />
       </Suspense>
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
             isLive
-              ? "bg-success-soft text-success"
+              ? "bg-success-soft text-success ring-1 ring-success/30"
               : "bg-surface-muted text-muted"
           }`}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              isLive ? "bg-live" : "bg-muted"
+              isLive ? "bg-live animate-pulse" : "bg-muted"
             }`}
           />
           {isLive ? "Realtime sync active" : "Connecting…"}
@@ -114,48 +128,61 @@ export function ExpenseList({ initialExpenses, userId }: ExpenseListProps) {
         <>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-sm text-muted">Recent expenses</p>
-              <p className="font-amount text-2xl font-semibold tracking-tight">
-                {formatCurrency(
-                  expenses.reduce((sum, item) => sum + item.amount, 0),
-                )}
+              <h2 className="font-display text-lg font-semibold">
+                Recent Expenses
+              </h2>
+              <p className="mt-0.5 text-sm text-muted">
+                Latest activity across your account
               </p>
             </div>
-            <Link
-              href="/expenses/new"
-              className="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold"
-            >
-              + Add expense
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/analytics"
+                className="text-sm font-semibold text-accent hover:underline"
+              >
+                View All
+              </Link>
+              {!desktop ? (
+                <Link
+                  href="/expenses/new"
+                  className="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold"
+                >
+                  + Add expense
+                </Link>
+              ) : null}
+            </div>
           </div>
 
           <ul className="space-y-3 md:hidden">
-            {expenses.map((expense) => (
+            {expenses.slice(0, desktop ? 6 : expenses.length).map((expense) => (
               <li key={expense.id} className="glass-card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="text-xl" aria-hidden>
-                      {categoryIcon(expense.category)}
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-xs font-bold text-accent-ink">
+                      {merchantInitials(expense.title)}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-medium">{expense.title}</p>
-                      <p className="mt-0.5 text-sm text-muted">
-                        {expense.category} · {formatDate(expense.date)}
+                      <span
+                        className={`category-pill mt-1 ${categoryPillClass(expense.category)}`}
+                      >
+                        {expense.category}
+                      </span>
+                      <p className="mt-1 text-sm text-muted">
+                        {formatDate(expense.date)}
                       </p>
                     </div>
                   </div>
-                  <p className="font-amount shrink-0 font-semibold">
-                    {formatCurrency(expense.amount)}
+                  <p className="font-amount shrink-0 font-semibold text-danger">
+                    -{formatCurrency(expense.amount)}
                   </p>
                 </div>
-                {expense.notes ? (
-                  <p className="mt-2 text-sm text-muted">{expense.notes}</p>
-                ) : null}
                 <div className="mt-3 flex gap-4">
                   <Link
                     href={`/expenses/${expense.id}/edit`}
-                    className="text-sm font-medium text-accent-ink hover:underline"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
                   >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
                     Edit
                   </Link>
                   <DeleteExpenseButton id={expense.id} title={expense.title} />
@@ -166,52 +193,72 @@ export function ExpenseList({ initialExpenses, userId }: ExpenseListProps) {
 
           <div className="glass-card hidden overflow-hidden md:block">
             <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-border bg-surface-muted/80 text-muted">
+              <thead className="border-b border-border bg-surface-muted/80 text-xs uppercase tracking-wide text-muted">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Title</th>
-                  <th className="px-4 py-3 font-medium">Category</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Amount</th>
-                  <th className="px-4 py-3 font-medium">Notes</th>
-                  <th className="px-4 py-3 font-medium">Actions</th>
+                  <th className="px-4 py-3 font-semibold">Merchant</th>
+                  <th className="px-4 py-3 font-semibold">Category</th>
+                  <th className="px-4 py-3 font-semibold">Date</th>
+                  <th className="px-4 py-3 font-semibold">Method</th>
+                  <th className="px-4 py-3 font-semibold">Amount</th>
+                  <th className="px-4 py-3 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {expenses.map((expense) => (
-                  <tr
-                    key={expense.id}
-                    className="border-b border-border last:border-0 hover:bg-accent-soft/40"
-                  >
-                    <td className="px-4 py-3 font-medium">
-                      <span className="mr-2" aria-hidden>
-                        {categoryIcon(expense.category)}
-                      </span>
-                      {expense.title}
-                    </td>
-                    <td className="px-4 py-3">{expense.category}</td>
-                    <td className="px-4 py-3">{formatDate(expense.date)}</td>
-                    <td className="font-amount px-4 py-3">
-                      {formatCurrency(expense.amount)}
-                    </td>
-                    <td className="max-w-[12rem] truncate px-4 py-3 text-muted">
-                      {expense.notes || "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <Link
-                          href={`/expenses/${expense.id}/edit`}
-                          className="font-medium text-accent-ink hover:underline"
+                {expenses
+                  .slice(0, desktop ? 8 : expenses.length)
+                  .map((expense) => (
+                    <tr
+                      key={expense.id}
+                      className="border-b border-border last:border-0 hover:bg-accent-soft/40"
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-xs font-bold text-accent-ink">
+                            {merchantInitials(expense.title)}
+                          </span>
+                          <span className="font-medium">{expense.title}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`category-pill ${categoryPillClass(expense.category)}`}
                         >
-                          Edit
-                        </Link>
-                        <DeleteExpenseButton
-                          id={expense.id}
-                          title={expense.title}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          <span aria-hidden>
+                            {categoryIcon(expense.category)}
+                          </span>
+                          {expense.category}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        {formatDate(expense.date)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-lg bg-surface-muted px-2 py-1 text-xs font-medium text-accent-ink">
+                          {expense.notes?.trim()
+                            ? expense.notes.slice(0, 18)
+                            : "Logged"}
+                        </span>
+                      </td>
+                      <td className="font-amount px-4 py-3 font-semibold text-danger">
+                        -{formatCurrency(expense.amount)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Link
+                            href={`/expenses/${expense.id}/edit`}
+                            className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden />
+                            Edit
+                          </Link>
+                          <DeleteExpenseButton
+                            id={expense.id}
+                            title={expense.title}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

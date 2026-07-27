@@ -196,16 +196,16 @@ Build command in `package.json`: `prisma generate && next build`.
 
 ## Screenshots
 
-| Screen | Placeholder |
-|--------|-------------|
-| Login | `docs/screenshots/login.png` _(add)_ |
-| Dashboard | `docs/screenshots/dashboard.png` _(add)_ |
-| Analytics (Canvas) | `docs/screenshots/analytics.png` _(add)_ |
-| Android | `docs/screenshots/android.png` _(add)_ |
-| Desktop | `docs/screenshots/desktop.png` _(add)_ |
-| Extension | `docs/screenshots/extension.png` _(add)_ |
+| Screen | Preview |
+|--------|---------|
+| Login | ![Login](docs/screenshots/login.png) |
+| Dashboard | ![Dashboard](docs/screenshots/dashboard.png) |
+| Analytics (Canvas) | ![Analytics](docs/screenshots/analytics.png) |
+| Android | ![Android](docs/screenshots/android.png) |
+| Desktop | ![Desktop](docs/screenshots/desktop.png) |
+| Extension | ![Extension](docs/screenshots/extension.png) |
 
-Add images under `docs/screenshots/` before public launch if desired.
+Regenerate locally with: `node scripts/capture-screenshots.mjs` (app must be running on `:3000`).
 
 ---
 
