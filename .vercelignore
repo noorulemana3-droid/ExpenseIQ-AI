@@ -1,0 +1,17 @@
+# Keep Vercel uploads small — only the Next.js web app is deployed.
+node_modules
+apps/mobile/node_modules
+apps/desktop/node_modules
+apps/mobile/.expo
+apps/desktop/src-tauri/target
+.next
+out
+.git
+.vercel
+*.log
+.env*
+!.env.example
+apps/mobile
+apps/desktop
+docs
+*.tsbuildinfo

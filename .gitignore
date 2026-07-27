@@ -47,3 +47,9 @@ apps/mobile/node_modules/
 apps/mobile/.expo/
 apps/desktop/node_modules/
 apps/desktop/src-tauri/target/
+
+.vercel
+.env*
+
+.idea/
+

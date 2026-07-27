@@ -1,0 +1,10 @@
+﻿ExpenseIQ AI — Android APK (placeholder)
+
+The production APK is not bundled in this repository yet.
+Build locally with Expo / EAS:
+
+  cd apps/mobile
+  npx expo prebuild
+  # or: eas build -p android --profile preview
+
+Replace this file with ExpenseIQ-AI.apk when the build is ready.

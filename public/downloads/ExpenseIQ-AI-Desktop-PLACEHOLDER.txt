@@ -1,0 +1,9 @@
+﻿ExpenseIQ AI — Desktop installer (placeholder)
+
+Tauri desktop builds are produced locally:
+
+  npm run dev          # web must be available for packaging strategy
+  cd apps/desktop
+  npm run build
+
+Replace this file with ExpenseIQ-AI-Setup.exe (Windows) when ready.

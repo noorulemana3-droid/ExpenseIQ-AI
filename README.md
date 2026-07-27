@@ -1,154 +1,114 @@
-# ExpenseIQ AI
+# Expense IQ AI
 
 **Smart Expense Tracking. Everywhere.**
 
-Small Next.js app for authenticating users and managing expenses, with AI category suggestion — plus Android (Expo), Desktop (Tauri), and Chrome extension.
+ExpenseIQ AI is a cross-platform personal expense tracker with Supabase authentication, Prisma-backed CRUD, AI-assisted categorization, HTML Canvas analytics, live Realtime sync, a Chrome extension, an Expo Android app, and a Tauri desktop shell.
 
-## Stack
+**Repository:** [github.com/noorulemana3-droid/ExpenseIQ-AI](https://github.com/noorulemana3-droid/ExpenseIQ-AI)
 
-- Next.js 15 (App Router) + TypeScript + Tailwind CSS
-- Supabase Auth
-- Prisma ORM + Supabase PostgreSQL
-- Optional OpenAI category suggestions (keyword fallback if no API key)
+**Live demo:** [https://expenseiq-ai-three.vercel.app](https://expenseiq-ai-three.vercel.app)
+
+---
 
 ## Features
 
-- Sign up / login / logout
+- Email signup / login / logout (Supabase Auth)
 - Protected dashboard routes
 - Expense CRUD (create, read, update, delete)
-- AI “Suggest category” from the expense title
-- **Realtime expense sync** (Supabase Realtime) with live toast notifications
-- **Analytics canvas chart** (HTML Canvas API — no chart libraries)
-- **Chrome extension Quick Add** (`extension/`)
-- **Android (Expo)** (`apps/mobile`)
-- **Desktop (Tauri)** (`apps/desktop`)
+- AI “Suggest category” from expense title (OpenAI or keyword fallback)
+- Supabase Realtime expense sync + toast notifications
+- HTML Canvas analytics (no chart libraries)
+- Chrome Extension Quick Add
+- Android app (React Native + Expo)
+- Desktop app (Tauri wrapping the web UI)
+- Downloads page for Android / Desktop / Extension artifacts
 
-## Cross-platform (Task 6)
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|-------|------------|
+| Web | Next.js 15 (App Router), TypeScript, Tailwind CSS |
+| Auth / DB / Realtime | Supabase Auth, PostgreSQL, Realtime |
+| ORM | Prisma |
+| AI | Optional OpenAI (`gpt-4o-mini`) + keyword fallback |
+| Android | React Native, Expo SDK 54 |
+| Desktop | Tauri 2 (Rust shell) |
+| Extension | Chrome Manifest V3 |
+
+---
+
+## Architecture
 
 ```
-apps/
-  web/       → notes only (Next.js stays at repo root)
-  mobile/    → React Native + Expo
-  desktop/   → Tauri + Rust shell around the web app
-shared/
-  types/     → shared expense types
+┌─────────────┐  ┌─────────────┐  ┌──────────────┐  ┌─────────────┐
+│  Next.js    │  │ Expo Android│  │ Tauri Desktop│  │ Chrome Ext  │
+│  Web UI     │  │             │  │ (loads web)  │  │ Quick Add   │
+└──────┬──────┘  └──────┬──────┘  └──────┬───────┘  └──────┬──────┘
+       │                │                │                 │
+       └────────────────┴────────────────┴─────────────────┘
+                                │
+                    ┌───────────▼───────────┐
+                    │ Supabase Auth + PG    │
+                    │ Prisma · Realtime     │
+                    │ Next.js API / Actions │
+                    └───────────────────────┘
 ```
 
-### Mobile
+- **Web** (repo root `src/`) is the primary UI and API host.
+- **Mobile** calls `/api/mobile/expenses` with a Bearer token.
+- **Desktop** embeds `http://localhost:3000` (or production URL) in a native window.
+- **Extension** posts Quick Add expenses via the web API + Realtime.
+
+---
+
+## Installation
 
 ```bash
-npm run dev                 # terminal 1 — API + Supabase-backed web
-cd apps/mobile && npm install && npx expo start
+git clone https://github.com/noorulemana3-droid/ExpenseIQ-AI.git
+cd ExpenseIQ-AI
+npm install
+cp .env.example .env.local
+# Fill in Supabase + database values (see Environment Variables)
+npm run db:push
+npm run db:generate
 ```
 
-### Desktop
+---
 
-Install [Rust](https://rustup.rs/), then:
+## Environment Variables
 
-```bash
-npm run dev                 # terminal 1 — must be running
-cd apps/desktop && npm install && npm run dev
+Copy from [`.env.example`](./.env.example):
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon key |
+| `DATABASE_URL` | Yes | Pooled Postgres URL (`pgbouncer`, port 6543) |
+| `DIRECT_URL` | Yes | Direct/session URL for Prisma (port 5432) |
+| `OPENAI_API_KEY` | No | Smarter AI categories |
+| `EXTENSION_API_KEY` | Recommended | Must match extension popup setting |
+
+**Mobile** (`apps/mobile/.env`):
+
+```
+EXPO_PUBLIC_SUPABASE_URL=...
+EXPO_PUBLIC_SUPABASE_ANON_KEY=...
+EXPO_PUBLIC_API_URL=http://YOUR_LAN_IP:3000
 ```
 
-Both apps reuse the same Supabase project, Prisma database, and auth.
-
-## Chrome extension (Task 5)
-
-Folder: [`extension/`](./extension)
-
-1. Run the web app (`npm run dev`)
-2. Sign in → Dashboard → **Copy User ID**
-3. Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → select `extension/`
-4. In the popup settings, paste User ID + API key `expense-tracker-extension-dev`
-5. Save an expense — it appears on the live dashboard via Realtime
-
-See [`extension/README.md`](./extension/README.md) for the full Loom demo checklist.
-
-## Analytics (Task 4)
-
-Open [/analytics](http://localhost:3000/analytics) to see spending by category.
-
-- Data is loaded with Prisma on the server
-- Bars, axes, and labels are drawn with `canvas.getContext("2d")`
-- **Refresh Chart** redraws; the chart also redraws on window resize
-
-Key files:
-
-- `src/app/(app)/analytics/page.tsx`
-- `src/components/ExpenseCanvas.tsx`
-- `src/lib/chart.ts`
-
-## Realtime (Task 3)
-
-The dashboard subscribes to `postgres_changes` on `public.expenses`.
-
-1. Apply realtime SQL (publication + RLS select policies):
+In Supabase Auth: enable Email; disable “Confirm email” for smoother demos. Apply Realtime SQL:
 
 ```bash
 npx prisma db execute --file prisma/realtime.sql --schema prisma/schema.prisma
 ```
 
-2. Open the dashboard in two browser windows, signed in as the same user.
-3. Add / edit / delete an expense in one window — the other updates instantly and shows a toast.
+---
 
-Key files:
+## Running the Project
 
-- `src/lib/supabase.ts` — browser client
-- `src/hooks/useRealtimeExpenses.ts` — subscribe / unsubscribe
-- `src/components/expenses/ExpenseList.tsx` — live list + toasts
-
-## Project structure
-
-```
-apps/
-  web/                  # Layout note (Next.js lives at repo root)
-  mobile/               # Expo Android client
-  desktop/              # Tauri desktop shell
-shared/
-  types/                # Shared expense types
-  utils/                # Shared format helpers
-prisma/                 # Prisma schema
-src/
-  app/
-    login/              # Login page
-    signup/             # Signup page
-    (app)/
-      dashboard/        # Expense list
-      expenses/         # Add / edit forms
-    actions/            # Server Actions (CRUD)
-    api/ai/             # Category suggestion API
-    api/mobile/         # Bearer-auth CRUD for Expo
-    auth/callback/      # Supabase auth callback
-  components/           # Auth, expense, layout UI
-  lib/                  # Prisma, Supabase, AI helpers
-  types/                # Web TypeScript types
-  utils/                # Format helpers
-  middleware.ts         # Auth protection
-```
-
-## Setup
-
-1. Copy env template and fill in Supabase values:
-
-```bash
-cp .env.example .env.local
-```
-
-2. In Supabase:
-   - Create a project
-   - Copy **Project URL** and **anon key** into `.env.local`
-   - Copy the Postgres **connection strings** into `DATABASE_URL` and `DIRECT_URL`
-   - Auth → Providers → Email enabled
-   - **Disable “Confirm email”** (recommended). Supabase’s free email service often does not deliver confirmation messages, which blocks login.
-
-3. Push the schema and generate the client:
-
-```bash
-npm run db:push
-npm run db:generate
-```
-
-4. Run the app:
+### Web
 
 ```bash
 npm run dev
@@ -156,14 +116,149 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## AI category suggestion
+### Production build (local)
 
-- Click **Suggest category** after entering a title (e.g. `Pizza and Coke` → `Food`).
-- With `OPENAI_API_KEY` set, suggestions use OpenAI (`gpt-4o-mini`).
-- Without a key, a built-in keyword classifier is used so the feature still works.
+```bash
+npm run build
+npm start
+```
 
-## Out of scope
+---
 
-Email notifications, reCAPTCHA, 2FA, and a separate iOS app are intentionally not included.
-Realtime, the Chrome extension, Android (Expo), and Desktop (Tauri) are covered in Tasks 3–6.
-"# ExpenseIQ-AI" 
+## Building Android App
+
+```bash
+npm run dev                                    # API must be reachable
+cd apps/mobile
+npm install
+npx expo start                                 # Expo Go on device/emulator
+```
+
+For a release APK later (EAS):
+
+```bash
+npx eas build -p android --profile preview
+```
+
+Until then, `/downloads` serves an Android placeholder file.
+
+---
+
+## Building Desktop App
+
+Requires [Rust](https://rustup.rs/) and MSVC Build Tools (Windows).
+
+```bash
+npm run dev                                    # Next.js on :3000
+cd apps/desktop
+npm install
+npm run dev                                    # Tauri window
+```
+
+Release installer:
+
+```bash
+cd apps/desktop
+npm run build
+```
+
+Attach the produced installer under `public/downloads/` and update the Downloads page.
+
+---
+
+## Chrome Extension Setup
+
+1. Run the web app (`npm run dev` or live Vercel URL).
+2. Sign in → Dashboard → copy **User ID**.
+3. Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → select `extension/`.
+4. In the popup, paste User ID and API key (`EXTENSION_API_KEY` / default `expense-tracker-extension-dev`).
+5. Quick Add an expense — it appears on the dashboard via Realtime.
+
+Or download the ZIP from `/downloads` and extract before loading unpacked.
+
+---
+
+## Deployment
+
+See **[DEPLOYMENT.md](./DEPLOYMENT.md)** for the full Vercel checklist.
+
+Summary:
+
+1. Push to GitHub  
+2. Import on Vercel (Next.js)  
+3. Set env vars (`NEXT_PUBLIC_SUPABASE_*`, `DATABASE_URL`, `DIRECT_URL`, optional keys)  
+4. Update Supabase Auth Site URL + `/auth/callback` redirect  
+5. Deploy and verify login + CRUD  
+
+Build command in `package.json`: `prisma generate && next build`.
+
+---
+
+## Screenshots
+
+| Screen | Placeholder |
+|--------|-------------|
+| Login | `docs/screenshots/login.png` _(add)_ |
+| Dashboard | `docs/screenshots/dashboard.png` _(add)_ |
+| Analytics (Canvas) | `docs/screenshots/analytics.png` _(add)_ |
+| Android | `docs/screenshots/android.png` _(add)_ |
+| Desktop | `docs/screenshots/desktop.png` _(add)_ |
+| Extension | `docs/screenshots/extension.png` _(add)_ |
+
+Add images under `docs/screenshots/` before public launch if desired.
+
+---
+
+## Folder Structure
+
+```
+├── apps/
+│   ├── web/                 # Notes (Next.js lives at repo root)
+│   ├── mobile/              # Expo Android client
+│   └── desktop/             # Tauri desktop shell
+├── extension/               # Chrome Manifest V3 extension
+├── shared/                  # Shared types & format utils
+├── prisma/                  # schema.prisma, realtime.sql
+├── public/downloads/        # APK / desktop / extension artifacts
+├── src/
+│   ├── app/                 # App Router pages + API routes
+│   ├── components/          # UI (auth, expenses, layout, canvas)
+│   ├── hooks/               # Realtime hooks
+│   ├── lib/                 # Prisma, Supabase, AI, chart helpers
+│   └── middleware.ts        # Auth gate
+├── DEPLOYMENT.md
+├── LOOM_GUIDE.md
+├── FINAL_PROJECT_PROPOSAL.md
+├── SUBMISSION_CHECKLIST.md
+└── README.md
+```
+
+---
+
+## Documentation (Task 7)
+
+| File | Purpose |
+|------|---------|
+| [DEPLOYMENT.md](./DEPLOYMENT.md) | Vercel env + deploy checklist |
+| [LOOM_GUIDE.md](./LOOM_GUIDE.md) | Loom demo script |
+| [FINAL_PROJECT_PROPOSAL.md](./FINAL_PROJECT_PROPOSAL.md) | ExpenseIQ AI Pro (2-week final) |
+| [SUBMISSION_CHECKLIST.md](./SUBMISSION_CHECKLIST.md) | Final submission checklist |
+
+---
+
+## Future Improvements
+
+- Receipt OCR upload  
+- Category budget caps + alerts  
+- Spending insight cards  
+- CSV export  
+- Signed Android APK + desktop installer on Downloads  
+- Theme toggle  
+
+See [FINAL_PROJECT_PROPOSAL.md](./FINAL_PROJECT_PROPOSAL.md) for the planned **ExpenseIQ AI Pro** internship finale.
+
+---
+
+## License
+
+MIT License — see [LICENSE](./LICENSE) (or treat this repository as MIT for internship/portfolio use unless otherwise stated by the author).

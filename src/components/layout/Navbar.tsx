@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, LayoutDashboard, LogOut } from "lucide-react";
+import { BarChart3, Download, LayoutDashboard, LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -87,6 +87,7 @@ export function Navbar({ email }: NavbarProps) {
               icon={LayoutDashboard}
             />
             <NavItem href="/analytics" label="Analytics" icon={BarChart3} />
+            <NavItem href="/downloads" label="Downloads" icon={Download} />
           </nav>
         </div>
 
