@@ -16,87 +16,109 @@ fs.mkdirSync(outDir, { recursive: true });
 
 async function shot(page, name, options = {}) {
   const file = path.join(outDir, name);
-  await page.screenshot({ path: file, ...options });
+  await page.screenshot({ path: file, fullPage: false, ...options });
   console.log("saved", name);
+}
+
+async function ensureDashboard(page) {
+  const email = `shot_${Date.now()}@expenseiq.demo`;
+  const password = "ShotDemo123!";
+
+  await page.goto(`${base}/signup`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForSelector("#email", { timeout: 15000 });
+  await page.fill("#email", email);
+  await page.fill("#password", password);
+  await page.click('button[type="submit"]');
+
+  try {
+    await page.waitForURL(/\/(dashboard|login|signup)/, { timeout: 45000 });
+  } catch {
+    /* continue to login fallback */
+  }
+  await page.waitForLoadState("networkidle").catch(() => null);
+  await page.waitForTimeout(800);
+
+  if (!page.url().includes("/dashboard")) {
+    await page.goto(`${base}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.waitForSelector("#email", { timeout: 15000 });
+    await page.fill("#email", email);
+    await page.fill("#password", password);
+    await page.click('button[type="submit"]');
+    await page.waitForURL(/\/dashboard/, { timeout: 45000 });
+    await page.waitForLoadState("networkidle").catch(() => null);
+    await page.waitForTimeout(800);
+  }
+
+  if (!page.url().includes("/dashboard")) {
+    throw new Error(`Could not reach dashboard (at ${page.url()})`);
+  }
+
+  return { email, password };
+}
+
+async function seedExpenses(page) {
+  for (const item of [
+    { title: "Pizza Night", amount: "24.50", category: "Food" },
+    { title: "Uber Ride", amount: "12.00", category: "Transport" },
+    { title: "Headphones", amount: "89.00", category: "Shopping" },
+  ]) {
+    try {
+      await page.goto(`${base}/expenses/new`, {
+        waitUntil: "networkidle",
+        timeout: 60000,
+      });
+      await page.waitForSelector("#title", { timeout: 10000 });
+      await page.fill("#title", item.title);
+      await page.fill("#amount", item.amount);
+      await page.selectOption("#category", item.category).catch(() => null);
+      await page.click('button[type="submit"]');
+      // Server action + client redirect can take a few seconds
+      await page.waitForURL(/\/dashboard/, { timeout: 30000 }).catch(() => null);
+      await page.waitForTimeout(1500);
+      console.log("seeded", item.title, "→", page.url());
+    } catch (err) {
+      console.warn("seed skip:", item.title, String(err.message || err));
+    }
+  }
 }
 
 async function main() {
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
   });
+  const page = await context.newPage();
 
   // 1) Login
   await page.goto(`${base}/login`, { waitUntil: "networkidle", timeout: 60000 });
   await page.waitForTimeout(800);
   await shot(page, "login.png");
 
-  // 2) Sign up → dashboard (needs Confirm email OFF)
-  const email = `shot_${Date.now()}@expenseiq.demo`;
-  const password = "ShotDemo123!";
-  await page.goto(`${base}/signup`, { waitUntil: "networkidle", timeout: 60000 });
-  await page.fill("#email", email);
-  await page.fill("#password", password);
-  await Promise.all([
-    page.waitForURL(/\/dashboard/, { timeout: 45000 }).catch(() => null),
-    page.click('button[type="submit"]'),
-  ]);
-  await page.waitForTimeout(1200);
-
-  if (!page.url().includes("/dashboard")) {
-    await page.goto(`${base}/login`, { waitUntil: "networkidle" });
-    await page.fill("#email", email);
-    await page.fill("#password", password);
-    await Promise.all([
-      page.waitForURL(/\/dashboard/, { timeout: 45000 }).catch(() => null),
-      page.click('button[type="submit"]'),
-    ]);
-    await page.waitForTimeout(1200);
-  }
-
-  // Seed a few expenses for chart/list if form is available
-  for (const item of [
-    { title: "Pizza Night", amount: "24.50", category: "Food" },
-    { title: "Uber Ride", amount: "12.00", category: "Transport" },
-    { title: "Headphones", amount: "89.00", category: "Shopping" },
-  ]) {
-    await page.goto(`${base}/expenses/new`, { waitUntil: "networkidle" }).catch(() => null);
-    await page.waitForTimeout(400);
-    const title = page.locator("#title, input[name='title']").first();
-    if (await title.count()) {
-      await title.fill(item.title);
-      await page.locator("#amount, input[name='amount']").first().fill(item.amount);
-      const cat = page.locator("#category, select[name='category']").first();
-      if (await cat.count()) await cat.selectOption(item.category);
-      await page.click('button[type="submit"]');
-      await page.waitForTimeout(900);
-    }
-  }
+  // 2) Auth + seed
+  await ensureDashboard(page);
+  await seedExpenses(page);
 
   await page.goto(`${base}/dashboard`, { waitUntil: "networkidle", timeout: 60000 });
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1200);
   await shot(page, "dashboard.png");
 
   await page.goto(`${base}/analytics`, { waitUntil: "networkidle", timeout: 60000 });
   await page.waitForTimeout(1200);
   await shot(page, "analytics.png");
 
-  // 3) Desktop = same dashboard framed (window title feel via full page)
+  await page.goto(`${base}/downloads`, { waitUntil: "networkidle", timeout: 60000 });
+  await page.waitForTimeout(800);
+  await shot(page, "downloads.png");
+
+  // 3) Desktop = dashboard viewport
   await page.goto(`${base}/dashboard`, { waitUntil: "networkidle" });
   await page.waitForTimeout(600);
   await shot(page, "desktop.png");
 
   // 4) Android — mobile viewport of dashboard
-  const phone = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
-  // reuse cookies from authenticated context
-  const cookies = await page.context().cookies();
-  await phone.context().addCookies(cookies);
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 390, height: 844 });
   await phone.goto(`${base}/dashboard`, { waitUntil: "networkidle", timeout: 60000 });
   await phone.waitForTimeout(900);
   await shot(phone, "android.png");
