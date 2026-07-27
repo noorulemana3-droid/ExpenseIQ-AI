@@ -131,7 +131,7 @@ npm start
 npm run dev                                    # API must be reachable
 cd apps/mobile
 npm install
-npx expo start                                 # Expo Go on device/emulator
+npx expo start        or npm start                          # Expo Go on device/emulator
 ```
 
 For a release APK later (EAS):
