@@ -36,8 +36,9 @@ Use this list before final internship submission.
 - [x] `LOOM_GUIDE.md` created for recording  
 - [ ] Loom video recorded and link pasted: `________________________`  
 - [ ] Loom shows: web, realtime, canvas, extension, Android, desktop, downloads  
-- [x] `FINAL_PROJECT_PROPOSAL.md` completed (ExpenseIQ AI Pro)  
+- [x] `FINAL_PROJECT_PROPOSAL.md` upgraded (ExpenseIQ AI Pro — Phase 1 delivered + Phase 2 two-week plan, architecture, risks, success criteria)  
 - [ ] Proposal discussed with mentorship team (optional but recommended)  
+- [ ] Mentorship confirmed P0 set (receipts + budgets + insights) before Week 1  
 
 ---
 

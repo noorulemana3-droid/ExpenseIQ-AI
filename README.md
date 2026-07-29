@@ -242,7 +242,7 @@ Regenerate locally with: `node scripts/capture-screenshots.mjs` (app must be run
 |------|---------|
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | Vercel env + deploy checklist |
 | [LOOM_GUIDE.md](./LOOM_GUIDE.md) | Loom demo script |
-| [FINAL_PROJECT_PROPOSAL.md](./FINAL_PROJECT_PROPOSAL.md) | ExpenseIQ AI Pro (2-week final) |
+| [FINAL_PROJECT_PROPOSAL.md](./FINAL_PROJECT_PROPOSAL.md) | ExpenseIQ AI Pro — Phase 1/2 proposal (architecture, timeline, risks) |
 | [SUBMISSION_CHECKLIST.md](./SUBMISSION_CHECKLIST.md) | Final submission checklist |
 
 ---
