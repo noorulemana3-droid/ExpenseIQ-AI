@@ -75,7 +75,7 @@ async function createExpense(settings, payload) {
       };
     }
     return { ok: true };
-  } catch (error) {
+  } catch {
     return {
       ok: false,
       error: "Could not reach the API. Is npm run dev running?",

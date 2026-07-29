@@ -1,18 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const iconsDir = path.join(
-  "C:",
-  "Users",
-  "HP",
-  "OneDrive",
-  "Desktop",
-  "AI Expense tracker",
-  "apps",
-  "desktop",
-  "src-tauri",
-  "icons",
-);
+const iconsDir = path.join(__dirname, "src-tauri", "icons");
 
 /** Classic ICO with 32bpp BMP (AND mask) — compatible with RC.EXE */
 function bmpIconEntry(size, rgb) {

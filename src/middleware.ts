@@ -9,14 +9,17 @@ import { updateSession } from "@/lib/supabase/middleware";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthPage =
-    pathname.startsWith("/login") || pathname.startsWith("/signup");
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/signup") ||
+    pathname.startsWith("/forgot-password");
+  const isUpdatePassword = pathname.startsWith("/update-password");
   const isProtected =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/expenses") ||
     pathname.startsWith("/analytics");
 
   if (!isSupabaseConfigured()) {
-    if (isProtected) {
+    if (isProtected || isUpdatePassword) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       return NextResponse.redirect(url);
@@ -26,10 +29,12 @@ export async function middleware(request: NextRequest) {
 
   const { supabaseResponse, user } = await updateSession(request);
 
-  if (isProtected && !user) {
+  if ((isProtected || isUpdatePassword) && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirect", pathname);
+    url.pathname = isUpdatePassword ? "/forgot-password" : "/login";
+    if (!isUpdatePassword) {
+      url.searchParams.set("redirect", pathname);
+    }
     return NextResponse.redirect(url);
   }
 
@@ -49,5 +54,7 @@ export const config = {
     "/analytics/:path*",
     "/login",
     "/signup",
+    "/forgot-password",
+    "/update-password",
   ],
 };

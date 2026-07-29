@@ -10,6 +10,7 @@ import {
   TextInput,
   useWindowDimensions,
 } from "react-native";
+import { getApiBaseUrl } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import { colors } from "../theme";
 
@@ -23,10 +24,13 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"login" | "forgot">("login");
 
   async function handleLogin() {
     setError(null);
+    setMessage(null);
     if (!email.trim() || !password) {
       setError("Enter email and password");
       return;
@@ -45,6 +49,31 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
     onSignedIn();
   }
 
+  async function handleForgotPassword() {
+    setError(null);
+    setMessage(null);
+    if (!email.trim()) {
+      setError("Enter your email");
+      return;
+    }
+    setLoading(true);
+    const redirectTo = `${getApiBaseUrl()}/auth/callback?next=${encodeURIComponent("/update-password")}`;
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      { redirectTo },
+    );
+    setLoading(false);
+
+    if (resetError) {
+      setError(resetError.message);
+      return;
+    }
+
+    setMessage(
+      "If an account exists for that email, we sent a reset link. Open it in a browser to set a new password.",
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -56,9 +85,13 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
       >
         <Text style={styles.emoji}>💼✨</Text>
         <Text style={styles.brand}>ExpenseIQ AI</Text>
-        <Text style={styles.title}>Welcome back</Text>
+        <Text style={styles.title}>
+          {mode === "login" ? "Welcome back" : "Forgot password?"}
+        </Text>
         <Text style={styles.subtitle}>
-          Smart Expense Tracking. Everywhere.
+          {mode === "login"
+            ? "Smart Expense Tracking. Everywhere."
+            : "Enter your email and we’ll send a reset link."}
         </Text>
 
         <TextInput
@@ -72,29 +105,48 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
           value={email}
           onChangeText={setEmail}
         />
-        <TextInput
-          style={styles.input}
-          secureTextEntry
-          textContentType="password"
-          placeholder="Password"
-          placeholderTextColor={colors.muted}
-          value={password}
-          onChangeText={setPassword}
-          onSubmitEditing={handleLogin}
-        />
+        {mode === "login" ? (
+          <TextInput
+            style={styles.input}
+            secureTextEntry
+            textContentType="password"
+            placeholder="Password"
+            placeholderTextColor={colors.muted}
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={handleLogin}
+          />
+        ) : null}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {message ? <Text style={styles.message}>{message}</Text> : null}
 
         <Pressable
           style={[styles.button, loading && styles.buttonDisabled]}
-          onPress={handleLogin}
+          onPress={mode === "login" ? handleLogin : handleForgotPassword}
           disabled={loading}
         >
           {loading ? (
             <ActivityIndicator color={colors.white} />
           ) : (
-            <Text style={styles.buttonText}>Sign in</Text>
+            <Text style={styles.buttonText}>
+              {mode === "login" ? "Sign in" : "Send reset link"}
+            </Text>
           )}
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            setError(null);
+            setMessage(null);
+            setMode((current) => (current === "login" ? "forgot" : "login"));
+          }}
+          hitSlop={8}
+          style={styles.forgotBtn}
+        >
+          <Text style={styles.forgotText}>
+            {mode === "login" ? "Forgot password?" : "Back to sign in"}
+          </Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -151,4 +203,17 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.7 },
   buttonText: { color: colors.white, fontWeight: "700", fontSize: 16 },
   error: { color: colors.danger, marginBottom: 8, fontSize: 14 },
+  message: {
+    color: colors.live,
+    marginBottom: 8,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  forgotBtn: {
+    marginTop: 16,
+    alignItems: "center",
+    minHeight: 40,
+    justifyContent: "center",
+  },
+  forgotText: { color: colors.accentCyan, fontWeight: "600", fontSize: 15 },
 });

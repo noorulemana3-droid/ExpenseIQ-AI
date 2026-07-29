@@ -49,7 +49,7 @@ npx expo start
 
 - **Auth** → Supabase JS client (`src/lib/supabase.ts`)
 - **CRUD** → `Authorization: Bearer <access_token>` → `/api/mobile/expenses`
-- **Realtime** → broadcast channel `expenses-sync` / event `expense_change`
+- **Realtime** → `postgres_changes` on `expenses` + broadcast `expenses-sync` / `expense_change`
 - **Types** → `shared/types/expense.ts`
 
 ## Demo checklist

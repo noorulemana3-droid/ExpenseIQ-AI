@@ -13,6 +13,7 @@ ExpenseIQ AI is a cross-platform personal expense tracker with Supabase authenti
 ## Features
 
 - Email signup / login / logout (Supabase Auth)
+- Forgot password (email reset link)
 - Protected dashboard routes
 - Expense CRUD (create, read, update, delete)
 - AI “Suggest category” from expense title (OpenAI or keyword fallback)

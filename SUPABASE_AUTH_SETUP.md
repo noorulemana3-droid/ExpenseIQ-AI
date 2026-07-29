@@ -25,6 +25,8 @@ http://localhost:3000/auth/callback
 http://127.0.0.1:3000/auth/callback
 ```
 
+Also keep **Site URL** as the live app. Password reset emails use `/auth/callback?next=/update-password`.
+
 4. Click **Save**
 
 ---
@@ -46,6 +48,7 @@ http://127.0.0.1:3000/auth/callback
 | Open | http://localhost:3000/signup | https://expenseiq-ai-three.vercel.app/signup |
 | Create account | use a real email + password | same |
 | Login | /login | /login |
+| Forgot password | /forgot-password | /forgot-password |
 | Expect | land on `/dashboard` | land on `/dashboard` |
 
 If login fails with “Email not confirmed”, Confirm email is still ON — turn it OFF under **Providers → User Signups**.

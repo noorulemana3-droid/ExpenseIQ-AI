@@ -103,6 +103,14 @@ function LoginFormInner() {
             )}
           </button>
         </div>
+        <div className="mt-2 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-sm font-medium text-[#00D4FF] hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </div>
 
       {error ? (

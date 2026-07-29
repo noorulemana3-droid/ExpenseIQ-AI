@@ -18,7 +18,16 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      "**/src-tauri/target/**",
+      "apps/desktop/src-tauri/target/**",
+      "apps/mobile/.expo/**",
     ],
+  },
+  {
+    files: ["**/*.{cjs,js}", "**/metro.config.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
   },
 ];
 
