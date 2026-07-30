@@ -4,7 +4,7 @@
 
 Portfolio full-stack project: a cross-platform personal expense tracker with Supabase authentication, Prisma-backed CRUD, AI-assisted categorization, budgets & insights, HTML Canvas analytics, live Realtime sync, a Chrome extension, an Expo Android app, and a Tauri desktop shell.
 
-**Status:** Complete portfolio demo (not a commercial SaaS launch).
+**Status:** Complete portfolio demo.
 
 **Repository:** [github.com/noorulemana3-droid/ExpenseIQ-AI](https://github.com/noorulemana3-droid/ExpenseIQ-AI)
 
