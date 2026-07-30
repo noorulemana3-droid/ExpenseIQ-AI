@@ -16,7 +16,8 @@ export async function middleware(request: NextRequest) {
   const isProtected =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/expenses") ||
-    pathname.startsWith("/analytics");
+    pathname.startsWith("/analytics") ||
+    pathname.startsWith("/budgets");
 
   if (!isSupabaseConfigured()) {
     if (isProtected || isUpdatePassword) {
@@ -52,6 +53,7 @@ export const config = {
     "/dashboard/:path*",
     "/expenses/:path*",
     "/analytics/:path*",
+    "/budgets/:path*",
     "/login",
     "/signup",
     "/forgot-password",

@@ -2,10 +2,12 @@ import Link from "next/link";
 import { BrainCircuit, Sparkles } from "lucide-react";
 
 type AiInsightCardProps = {
-  insight: string;
+  insights: string[];
 };
 
-export function AiInsightCard({ insight }: AiInsightCardProps) {
+export function AiInsightCard({ insights }: AiInsightCardProps) {
+  const list = insights.length > 0 ? insights : ["No insights yet."];
+
   return (
     <div className="stat-card relative flex h-full flex-col overflow-hidden p-5">
       <div
@@ -17,10 +19,21 @@ export function AiInsightCard({ insight }: AiInsightCardProps) {
       />
       <div className="relative z-10 flex items-center gap-2 text-accent-cyan">
         <Sparkles className="h-4 w-4" aria-hidden />
-        <p className="text-xs font-semibold uppercase tracking-wide">AI Insight</p>
+        <p className="text-xs font-semibold uppercase tracking-wide">
+          AI Insights
+        </p>
       </div>
       <div className="relative z-10 mt-4 flex flex-1 flex-col justify-between gap-4">
-        <p className="text-sm leading-relaxed text-foreground/95">{insight}</p>
+        <ul className="space-y-3">
+          {list.map((insight) => (
+            <li
+              key={insight}
+              className="rounded-xl border border-border/60 bg-surface-muted/30 px-3 py-2 text-sm leading-relaxed text-foreground/95"
+            >
+              {insight}
+            </li>
+          ))}
+        </ul>
         <div className="flex items-end justify-between gap-3">
           <Link
             href="/analytics"

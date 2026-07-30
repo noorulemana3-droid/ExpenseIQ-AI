@@ -36,6 +36,7 @@ function toView(expense: {
   category: string;
   date: Date;
   notes: string | null;
+  receiptUrl?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }) {
@@ -49,6 +50,7 @@ function toView(expense: {
     category: expense.category,
     date: expense.date.toISOString(),
     notes: expense.notes,
+    receiptUrl: expense.receiptUrl ?? null,
     createdAt: expense.createdAt.toISOString(),
     updatedAt: expense.updatedAt.toISOString(),
   };

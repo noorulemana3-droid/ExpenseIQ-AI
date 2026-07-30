@@ -72,9 +72,21 @@ export function buildAiInsight(
   monthExpenses: ExpenseView[],
   prevMonthExpenses: ExpenseView[],
 ): string {
+  return buildInsightCards(monthExpenses, prevMonthExpenses)[0] ??
+    "Add a few expenses to unlock AI spending insights for this month.";
+}
+
+export function buildInsightCards(
+  monthExpenses: ExpenseView[],
+  prevMonthExpenses: ExpenseView[],
+): string[] {
+  const cards: string[] = [];
   const currentTop = topCategory(monthExpenses);
+
   if (!currentTop) {
-    return "Add a few expenses to unlock AI spending insights for this month.";
+    return [
+      "Add a few expenses to unlock AI spending insights for this month.",
+    ];
   }
 
   const prevTotals = calculateCategoryTotals(prevMonthExpenses);
@@ -82,18 +94,58 @@ export function buildAiInsight(
   const prevAmount = prevSame?.total ?? 0;
 
   if (prevAmount <= 0) {
-    return `${currentTop.category} is your top category this month (${currentTop.share}% of spending). Consider setting a budget for it.`;
+    cards.push(
+      `${currentTop.category} is your top category this month (${currentTop.share}% of spending). Consider setting a budget for it.`,
+    );
+  } else {
+    const delta = ((currentTop.total - prevAmount) / prevAmount) * 100;
+    const abs = Math.abs(Math.round(delta));
+    if (delta > 5) {
+      cards.push(
+        `You spent ${abs}% more on ${currentTop.category} compared to last month. Consider setting a budget for this category.`,
+      );
+    } else if (delta < -5) {
+      cards.push(
+        `Nice work — ${currentTop.category} spending is down ${abs}% vs last month.`,
+      );
+    } else {
+      cards.push(
+        `${currentTop.category} is steady vs last month and makes up ${currentTop.share}% of this month’s spending.`,
+      );
+    }
   }
 
-  const delta = ((currentTop.total - prevAmount) / prevAmount) * 100;
-  const abs = Math.abs(Math.round(delta));
-  if (delta > 5) {
-    return `You spent ${abs}% more on ${currentTop.category} compared to last month. Consider setting a budget for this category.`;
+  const monthTotal = sumAmounts(monthExpenses);
+  const prevTotal = sumAmounts(prevMonthExpenses);
+  if (prevTotal > 0) {
+    const totalDelta = Math.round(((monthTotal - prevTotal) / prevTotal) * 100);
+    if (Math.abs(totalDelta) >= 5) {
+      cards.push(
+        totalDelta > 0
+          ? `Overall spending is up ${Math.abs(totalDelta)}% vs last month.`
+          : `Overall spending is down ${Math.abs(totalDelta)}% vs last month — keep it up.`,
+      );
+    }
   }
-  if (delta < -5) {
-    return `Nice work — ${currentTop.category} spending is down ${abs}% vs last month.`;
+
+  const dayOfMonth = new Date().getDate();
+  if (monthExpenses.length >= 3) {
+    cards.push(
+      `You’ve logged ${monthExpenses.length} expenses this month (~${formatRough(
+        monthTotal / Math.max(dayOfMonth, 1),
+      )}/day on average).`,
+    );
   }
-  return `${currentTop.category} is steady vs last month and makes up ${currentTop.share}% of this month’s spending.`;
+
+  return cards.slice(0, 3);
+}
+
+function formatRough(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 export function monthRangeLabel(when = new Date()): string {

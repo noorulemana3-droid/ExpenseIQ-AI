@@ -68,6 +68,7 @@ export async function GET(request: Request) {
       category: expense.category,
       date: expense.date.toISOString(),
       notes: expense.notes,
+      receiptUrl: expense.receiptUrl ?? null,
       createdAt: expense.createdAt.toISOString(),
       updatedAt: expense.updatedAt.toISOString(),
     })),
@@ -124,6 +125,7 @@ export async function POST(request: Request) {
       category: created.category,
       date: created.date.toISOString(),
       notes: created.notes,
+      receiptUrl: created.receiptUrl ?? null,
       createdAt: created.createdAt.toISOString(),
       updatedAt: created.updatedAt.toISOString(),
     };

@@ -27,6 +27,7 @@ type DbExpenseRow = {
   category: string;
   date: string;
   notes: string | null;
+  receiptUrl?: string | null;
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -57,6 +58,7 @@ function mapRow(row: DbExpenseRow): ExpenseView {
         ? row.date
         : new Date(row.date).toISOString(),
     notes: row.notes,
+    receiptUrl: row.receiptUrl ?? null,
     createdAt:
       typeof row.createdAt === "string"
         ? row.createdAt
@@ -111,27 +113,34 @@ export function useRealtimeExpenses({
     function applyPayload(payload: ExpenseRealtimePayload) {
       if (payload.userId !== userId) return;
 
+      const normalize = (
+        expense: NonNullable<ExpenseRealtimePayload["expense"]>,
+      ): ExpenseView => ({
+        ...expense,
+        receiptUrl: expense.receiptUrl ?? null,
+      });
+
       if (payload.action === "INSERT" && payload.expense) {
-        const key = `INSERT:${payload.expense.id}`;
+        const next = normalize(payload.expense);
+        const key = `INSERT:${next.id}`;
         if (!remember(key)) return;
         setExpenses((current) => {
-          if (current.some((item) => item.id === payload.expense!.id)) {
+          if (current.some((item) => item.id === next.id)) {
             return current;
           }
-          return sortExpenses([payload.expense!, ...current]);
+          return sortExpenses([next, ...current]);
         });
         onEventRef.current?.(toastForAction("INSERT"));
         return;
       }
 
       if (payload.action === "UPDATE" && payload.expense) {
-        const key = `UPDATE:${payload.expense.id}:${payload.expense.updatedAt}`;
+        const next = normalize(payload.expense);
+        const key = `UPDATE:${next.id}:${next.updatedAt}`;
         if (!remember(key)) return;
         setExpenses((current) =>
           sortExpenses(
-            current.map((item) =>
-              item.id === payload.expense!.id ? payload.expense! : item,
-            ),
+            current.map((item) => (item.id === next.id ? next : item)),
           ),
         );
         onEventRef.current?.(toastForAction("UPDATE"));

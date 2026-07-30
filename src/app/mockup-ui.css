@@ -36,11 +36,11 @@
 }
 
 .stat-card {
-  background: rgba(11, 18, 36, 0.85);
+  background: var(--stat-card-bg);
   border: 1px solid var(--border);
   border-radius: 1.1rem;
   backdrop-filter: blur(16px);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.12);
 }
 
 .category-pill {

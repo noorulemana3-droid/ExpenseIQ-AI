@@ -1,4 +1,4 @@
-// Prisma schema — maps the Expense model onto Supabase PostgreSQL.
+// Prisma schema — maps Expense + Budget onto Supabase PostgreSQL.
 // Auth users live in Supabase Auth (auth.users); we store their UUID as userId.
 
 generator client {
@@ -12,16 +12,40 @@ datasource db {
 }
 
 model Expense {
-  id        String   @id @default(cuid())
-  title     String
-  amount    Decimal  @db.Decimal(12, 2)
-  category  String
-  date      DateTime
-  notes     String?
-  userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  title      String
+  amount     Decimal  @db.Decimal(12, 2)
+  category   String
+  date       DateTime
+  notes      String?
+  receiptUrl String?
+  userId     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([userId])
   @@map("expenses")
+}
+
+model Budget {
+  id           String   @id @default(cuid())
+  userId       String
+  category     String
+  monthlyLimit Decimal  @db.Decimal(12, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, category])
+  @@index([userId])
+  @@map("budgets")
+}
+
+model MonthlyGoal {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  amount    Decimal  @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("monthly_goals")
 }

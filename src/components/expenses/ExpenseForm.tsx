@@ -26,8 +26,10 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     expense ? toDateInputValue(expense.date) : toDateInputValue(new Date()),
   );
   const [notes, setNotes] = useState(expense?.notes ?? "");
+  const [receiptUrl, setReceiptUrl] = useState(expense?.receiptUrl ?? "");
   const [error, setError] = useState<string | null>(null);
   const [suggesting, setSuggesting] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [suggestionNote, setSuggestionNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -62,6 +64,49 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     }
   }
 
+  async function handleReceiptScan(file: File | null) {
+    if (!file) return;
+    setScanning(true);
+    setSuggestionNote(null);
+    setError(null);
+
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const response = await fetch("/api/ai/ocr-receipt", {
+        method: "POST",
+        body,
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        title?: string;
+        amount?: number | null;
+        category?: string;
+        notes?: string;
+        source?: string;
+      };
+
+      if (!response.ok) {
+        setSuggestionNote(data.error || "Could not read receipt.");
+        return;
+      }
+
+      if (data.title) setTitle(data.title);
+      if (data.amount != null) setAmount(String(data.amount));
+      if (data.category) setCategory(data.category);
+      if (data.notes) setNotes(data.notes);
+      setSuggestionNote(
+        data.source === "openai"
+          ? "Receipt scanned with AI — review fields, then save."
+          : "Receipt assist applied — review/edit fields (amount may need a manual check).",
+      );
+    } catch {
+      setSuggestionNote("Could not read receipt.");
+    } finally {
+      setScanning(false);
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -72,6 +117,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     formData.set("category", category);
     formData.set("date", date);
     formData.set("notes", notes);
+    formData.set("receiptUrl", receiptUrl);
 
     startTransition(async () => {
       let result: ActionResult;
@@ -101,16 +147,45 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         console.error("Realtime broadcast failed:", broadcastError);
       }
 
-      window.location.assign(
-        mode === "create"
-          ? "/dashboard?toast=added"
-          : "/dashboard?toast=updated",
-      );
+      const toast =
+        result.budgetAlertLevel === "over"
+          ? "budget-over"
+          : result.budgetAlertLevel === "warning"
+            ? "budget-warn"
+            : mode === "create"
+              ? "added"
+              : "updated";
+
+      window.location.assign(`/dashboard?toast=${toast}`);
     });
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="rounded-xl border border-border bg-surface-muted/40 p-4">
+        <label htmlFor="receipt" className="mb-1.5 block text-sm font-medium">
+          Scan receipt{" "}
+          <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <input
+          id="receipt"
+          type="file"
+          accept="image/*,application/pdf"
+          disabled={scanning}
+          onChange={(e) => void handleReceiptScan(e.target.files?.[0] ?? null)}
+          className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+        />
+        <p className="mt-1.5 text-xs text-muted">
+          JPG/PNG/PDF up to 4MB. AI fills title, amount, and category when
+          possible — always editable.
+        </p>
+        {scanning ? (
+          <p className="mt-2 text-xs font-medium text-accent-cyan">
+            Scanning receipt…
+          </p>
+        ) : null}
+      </div>
+
       <div>
         <label htmlFor="title" className="mb-1.5 block text-sm font-medium">
           Title
@@ -209,6 +284,25 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         />
       </div>
 
+      <div>
+        <label
+          htmlFor="receiptUrl"
+          className="mb-1.5 block text-sm font-medium"
+        >
+          Receipt link{" "}
+          <span className="font-normal text-muted">(optional URL)</span>
+        </label>
+        <input
+          id="receiptUrl"
+          name="receiptUrl"
+          type="url"
+          value={receiptUrl}
+          onChange={(e) => setReceiptUrl(e.target.value)}
+          placeholder="https://…"
+          className="w-full rounded-lg input-field px-3 py-2.5 text-sm"
+        />
+      </div>
+
       {error ? (
         <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
@@ -218,7 +312,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || scanning}
           className="btn-primary rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
         >
           {pending

@@ -77,10 +77,10 @@ Users still manage expenses and sync across **Web, Android, Desktop, and Chrome 
 
 ### Demo success criteria (acceptance)
 
-- [ ] Upload a receipt → fields prefilled → user saves an expense  
-- [ ] Set a Food (or other) budget → warning when spending exceeds the cap  
-- [ ] Dashboard shows at least one insight card from real aggregates  
-- [ ] Existing Realtime, Canvas, Extension, Android, and Desktop flows still work  
+- [x] Upload a receipt → fields prefilled → user saves an expense _(web form OCR assist)_
+- [x] Set a Food (or other) budget → warning when spending exceeds the cap
+- [x] Dashboard shows at least one insight card from real aggregates
+- [ ] Existing Realtime, Canvas, Extension, Android, and Desktop flows still work
 - [ ] Live Vercel URL remains healthy after deploy  
 
 ---

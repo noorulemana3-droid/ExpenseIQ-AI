@@ -17,6 +17,7 @@ export type ExpenseRealtimePayload = {
     category: string;
     date: string;
     notes: string | null;
+    receiptUrl?: string | null;
     createdAt: string;
     updatedAt: string;
   };

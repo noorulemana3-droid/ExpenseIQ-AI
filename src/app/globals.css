@@ -30,6 +30,42 @@
   --live: #22c55e;
   --ring: #3b82f6;
   --gradient-brand: linear-gradient(135deg, #2563eb 0%, #3b82f6 45%, #22d3ee 100%);
+  --glass-card-bg: rgba(11, 18, 36, 0.82);
+  --stat-card-bg: rgba(11, 18, 36, 0.85);
+  --body-glow-a: rgba(37, 99, 235, 0.32);
+  --body-glow-b: rgba(34, 211, 238, 0.14);
+  --sidebar-bg: rgba(6, 13, 28, 0.95);
+}
+
+html.light {
+  --background: #f4f7fb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-elevated: rgba(255, 255, 255, 0.92);
+  --muted: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-secondary: #4f46e5;
+  --accent-cyan: #0891b2;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-ink: #1e3a8a;
+  --border: rgba(15, 23, 42, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.12);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.1);
+  --warning-border: rgba(217, 119, 6, 0.3);
+  --surface-muted: rgba(241, 245, 249, 0.9);
+  --live: #16a34a;
+  --ring: #2563eb;
+  --gradient-brand: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #0891b2 100%);
+  --glass-card-bg: rgba(255, 255, 255, 0.88);
+  --stat-card-bg: rgba(255, 255, 255, 0.92);
+  --body-glow-a: rgba(37, 99, 235, 0.12);
+  --body-glow-b: rgba(8, 145, 178, 0.08);
+  --sidebar-bg: rgba(255, 255, 255, 0.92);
 }
 
 @theme inline {
@@ -62,8 +98,8 @@
 body {
   background-color: var(--background);
   background-image:
-    radial-gradient(ellipse 70% 45% at 12% -8%, rgba(37, 99, 235, 0.32), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 92% 8%, rgba(34, 211, 238, 0.14), transparent 50%),
+    radial-gradient(ellipse 70% 45% at 12% -8%, var(--body-glow-a), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 92% 8%, var(--body-glow-b), transparent 50%),
     radial-gradient(ellipse 50% 35% at 50% 110%, rgba(59, 130, 246, 0.1), transparent 55%);
   color: var(--foreground);
   font-family: var(--font-inter), "Segoe UI", sans-serif;
@@ -101,11 +137,11 @@ body::before {
 }
 
 .glass-card {
-  background: rgba(11, 18, 36, 0.82);
+  background: var(--glass-card-bg);
   border: 1px solid var(--border);
   border-radius: 1rem;
   backdrop-filter: blur(16px);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
 }
 
 .btn-primary {

@@ -26,6 +26,7 @@ type DbExpenseRow = {
   category: string;
   date: string;
   notes: string | null;
+  receiptUrl?: string | null;
   userId: string;
   createdAt: string;
   updatedAt: string;
@@ -50,6 +51,7 @@ function mapRow(row: DbExpenseRow): ExpenseView {
         ? row.date
         : new Date(row.date).toISOString(),
     notes: row.notes,
+    receiptUrl: row.receiptUrl ?? null,
     createdAt:
       typeof row.createdAt === "string"
         ? row.createdAt

@@ -19,6 +19,7 @@ const expenseSchema = z.object({
   category: z.string().trim().min(1, "Category is required"),
   date: z.string().min(1, "Date is required"),
   notes: z.string().trim().max(500).optional(),
+  receiptUrl: z.string().trim().url().optional().or(z.literal("")),
 });
 
 async function requireUserId() {
@@ -41,6 +42,7 @@ function toExpenseView(expense: {
   category: string;
   date: Date;
   notes: string | null;
+  receiptUrl?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }): ExpenseView {
@@ -56,6 +58,7 @@ function toExpenseView(expense: {
     category: expense.category,
     date: expense.date.toISOString(),
     notes: expense.notes,
+    receiptUrl: expense.receiptUrl ?? null,
     createdAt: expense.createdAt.toISOString(),
     updatedAt: expense.updatedAt.toISOString(),
   };
@@ -68,6 +71,8 @@ export type ActionResult =
       expense?: ExpenseView;
       expenseId?: string;
       userId: string;
+      budgetWarning?: string | null;
+      budgetAlertLevel?: "warning" | "over" | null;
     }
   | { success: false; error: string };
 
@@ -116,6 +121,7 @@ export async function createExpense(
     category: formData.get("category"),
     date: formData.get("date"),
     notes: formData.get("notes") || undefined,
+    receiptUrl: formData.get("receiptUrl") || undefined,
   });
 
   if (!parsed.success) {
@@ -125,9 +131,17 @@ export async function createExpense(
     };
   }
 
-  const { title, amount, category, date, notes } = parsed.data;
+  const { title, amount, category, date, notes, receiptUrl } = parsed.data;
 
   try {
+    const { getBudgetWarning } = await import("@/app/actions/budgets");
+    const budgetAlert = await getBudgetWarning(
+      userId,
+      category,
+      amount,
+      new Date(date),
+    );
+
     const created = await prisma.expense.create({
       data: {
         title,
@@ -135,16 +149,20 @@ export async function createExpense(
         category,
         date: new Date(date),
         notes: notes || null,
+        receiptUrl: receiptUrl || null,
         userId,
       },
     });
 
     revalidatePath("/dashboard");
+    revalidatePath("/budgets");
     return {
       success: true,
       action: "INSERT",
       userId,
       expense: toExpenseView(created),
+      budgetWarning: budgetAlert?.message ?? null,
+      budgetAlertLevel: budgetAlert?.level === "ok" ? null : budgetAlert?.level ?? null,
     };
   } catch (error) {
     return { success: false, error: dbErrorMessage(error) };
@@ -163,6 +181,7 @@ export async function updateExpense(
     category: formData.get("category"),
     date: formData.get("date"),
     notes: formData.get("notes") || undefined,
+    receiptUrl: formData.get("receiptUrl") || undefined,
   });
 
   if (!parsed.success) {
@@ -180,9 +199,27 @@ export async function updateExpense(
     return { success: false, error: "Expense not found" };
   }
 
-  const { title, amount, category, date, notes } = parsed.data;
+  const { title, amount, category, date, notes, receiptUrl } = parsed.data;
 
   try {
+    const { getBudgetWarningForProjected } = await import("@/app/actions/budgets");
+    const budgetAlert = await getBudgetWarningForProjected({
+      userId,
+      category,
+      expenseDate: new Date(date),
+      nextAmount: amount,
+      previous:
+        existing.category === category
+          ? {
+              amount:
+                typeof existing.amount === "number"
+                  ? existing.amount
+                  : existing.amount.toNumber(),
+              date: existing.date,
+            }
+          : null,
+    });
+
     const updated = await prisma.expense.update({
       where: { id },
       data: {
@@ -191,15 +228,20 @@ export async function updateExpense(
         category,
         date: new Date(date),
         notes: notes || null,
+        receiptUrl: receiptUrl || null,
       },
     });
 
     revalidatePath("/dashboard");
+    revalidatePath("/budgets");
     return {
       success: true,
       action: "UPDATE",
       userId,
       expense: toExpenseView(updated),
+      budgetWarning: budgetAlert?.message ?? null,
+      budgetAlertLevel:
+        budgetAlert?.level === "ok" ? null : budgetAlert?.level ?? null,
     };
   } catch (error) {
     return { success: false, error: dbErrorMessage(error) };
@@ -230,4 +272,42 @@ export async function deleteExpense(id: string): Promise<ActionResult> {
     userId,
     expenseId: id,
   };
+}
+
+/** Clone an expense as a new row dated today. */
+export async function duplicateExpense(id: string): Promise<ActionResult> {
+  const userId = await requireUserId();
+
+  const existing = await prisma.expense.findFirst({
+    where: { id, userId },
+  });
+
+  if (!existing) {
+    return { success: false, error: "Expense not found" };
+  }
+
+  try {
+    const created = await prisma.expense.create({
+      data: {
+        title: existing.title,
+        amount: existing.amount,
+        category: existing.category,
+        notes: existing.notes,
+        receiptUrl: existing.receiptUrl,
+        date: new Date(),
+        userId,
+      },
+    });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/budgets");
+    return {
+      success: true,
+      action: "INSERT",
+      userId,
+      expense: toExpenseView(created),
+    };
+  } catch (error) {
+    return { success: false, error: dbErrorMessage(error) };
+  }
 }

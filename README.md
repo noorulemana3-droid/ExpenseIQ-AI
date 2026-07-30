@@ -2,7 +2,9 @@
 
 **Smart Expense Tracking. Everywhere.**
 
-ExpenseIQ AI is a cross-platform personal expense tracker with Supabase authentication, Prisma-backed CRUD, AI-assisted categorization, HTML Canvas analytics, live Realtime sync, a Chrome extension, an Expo Android app, and a Tauri desktop shell.
+Portfolio full-stack project: a cross-platform personal expense tracker with Supabase authentication, Prisma-backed CRUD, AI-assisted categorization, budgets & insights, HTML Canvas analytics, live Realtime sync, a Chrome extension, an Expo Android app, and a Tauri desktop shell.
+
+**Status:** Complete portfolio demo (not a commercial SaaS launch).
 
 **Repository:** [github.com/noorulemana3-droid/ExpenseIQ-AI](https://github.com/noorulemana3-droid/ExpenseIQ-AI)
 
@@ -14,6 +16,14 @@ ExpenseIQ AI is a cross-platform personal expense tracker with Supabase authenti
 
 - Email signup / login / logout (Supabase Auth)
 - Forgot password (email reset link)
+- Receipt scan / OCR assist (optional OpenAI Vision)
+- Monthly category budgets + overspend alerts
+- AI insight cards on the dashboard
+- CSV export of expenses
+- Search + category filter on expenses
+- Duplicate expense (one click)
+- Monthly overall spending goal
+- Light / dark theme toggle
 - Protected dashboard routes
 - Expense CRUD (create, read, update, delete)
 - AI “Suggest category” from expense title (OpenAI or keyword fallback)
@@ -249,14 +259,12 @@ Regenerate locally with: `node scripts/capture-screenshots.mjs` (app must be run
 
 ## Future Improvements
 
-- Receipt OCR upload  
-- Category budget caps + alerts  
-- Spending insight cards  
-- CSV export  
-- Signed Android APK + desktop installer on Downloads  
-- Theme toggle  
+Out of scope for this portfolio freeze (optional later learning):
 
-See [FINAL_PROJECT_PROPOSAL.md](./FINAL_PROJECT_PROPOSAL.md) for the planned **ExpenseIQ AI Pro** internship finale.
+- Signed Android APK + desktop installer on Downloads  
+- Stripe billing / Pro plans  
+- Bank CSV import wizards  
+- iOS client  
 
 ---
 

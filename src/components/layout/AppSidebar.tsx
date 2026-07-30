@@ -13,10 +13,12 @@ import {
   Download,
   LayoutDashboard,
   LogOut,
+  PiggyBank,
   Rocket,
   Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
 
@@ -26,6 +28,7 @@ type AppSidebarProps = {
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/budgets", label: "Budgets", icon: PiggyBank },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/downloads", label: "Downloads", icon: Download },
 ] as const;
@@ -120,7 +123,7 @@ function UserMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute bottom-[calc(100%+0.5rem)] left-0 z-50 w-full min-w-[12rem] overflow-hidden rounded-xl border border-border bg-[#0b1224] shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+          className="absolute bottom-[calc(100%+0.5rem)] left-0 z-50 w-full min-w-[12rem] overflow-hidden rounded-xl border border-border bg-card shadow-[0_12px_40px_rgba(0,0,0,0.25)]"
         >
           <div className="border-b border-border px-3 py-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -148,13 +151,16 @@ export function AppSidebar({ email }: AppSidebarProps) {
   const pathname = usePathname();
 
   return (
-    <aside className="flex w-full flex-col border-b border-border bg-[#060d1c]/95 backdrop-blur-xl lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-64 lg:border-b-0 lg:border-r">
+    <aside className="flex w-full flex-col border-b border-border bg-[var(--sidebar-bg)] backdrop-blur-xl lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-64 lg:border-b-0 lg:border-r">
       <div className="flex items-center justify-between gap-3 px-4 py-5 lg:px-5">
         <Link href="/dashboard" prefetch className="shrink-0">
           <BrandLogo size="sm" />
         </Link>
-        <div className="lg:hidden">
-          <UserMenu email={email} compact />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <div className="lg:hidden">
+            <UserMenu email={email} compact />
+          </div>
         </div>
       </div>
 
