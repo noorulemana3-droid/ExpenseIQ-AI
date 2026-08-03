@@ -193,10 +193,10 @@ export function AppSidebar({ email }: AppSidebarProps) {
           </div>
           <p className="text-sm font-semibold text-foreground">Upgrade to Pro</p>
           <p className="text-xs leading-relaxed text-muted">
-            Unlock advanced analytics and AI insights.
+            Set category budgets and get alerts before you overspend.
           </p>
           <Link
-            href="/analytics"
+            href="/budgets"
             className="btn-primary inline-flex w-full items-center justify-center rounded-xl px-3 py-2 text-xs font-semibold"
           >
             Upgrade Now
