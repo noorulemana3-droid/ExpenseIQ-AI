@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { clearProUnlock } from "@/lib/pro-unlock";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -10,6 +11,7 @@ export function LogoutButton() {
 
   async function handleLogout() {
     setLoading(true);
+    clearProUnlock();
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");

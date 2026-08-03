@@ -21,6 +21,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { UpgradeNowButton } from "@/components/layout/UpgradeNowButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { createClient } from "@/lib/supabase/client";
+import { clearProUnlock } from "@/lib/pro-unlock";
 import { useProUnlocked } from "@/hooks/useProUnlocked";
 import { useEffect, useRef, useState } from "react";
 
@@ -58,9 +59,11 @@ function isActive(pathname: string, href: string) {
 
 function UserMenu({
   email,
+  userId,
   compact = false,
 }: {
   email?: string | null;
+  userId?: string | null;
   compact?: boolean;
 }) {
   const router = useRouter();
@@ -87,6 +90,7 @@ function UserMenu({
 
   async function handleLogout() {
     setLoading(true);
+    clearProUnlock(userId);
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");
@@ -163,7 +167,7 @@ export function AppSidebar({ email, userId }: AppSidebarProps) {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <div className="lg:hidden">
-            <UserMenu email={email} compact />
+            <UserMenu email={email} userId={userId} compact />
           </div>
         </div>
       </div>
@@ -208,7 +212,7 @@ export function AppSidebar({ email, userId }: AppSidebarProps) {
           <UpgradeNowButton userId={userId} />
         </div>
 
-        <UserMenu email={email} />
+        <UserMenu email={email} userId={userId} />
       </div>
     </aside>
   );
