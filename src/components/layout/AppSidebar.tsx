@@ -168,7 +168,9 @@ export function AppSidebar({ email }: AppSidebarProps) {
       </div>
 
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-3 lg:pb-0">
-        {nav.map((item) => {
+        {nav
+          .filter((item) => item.href !== "/budgets" || proUnlocked)
+          .map((item) => {
           const active = isActive(pathname, item.href);
           return (
             <Link
