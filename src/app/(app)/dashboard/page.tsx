@@ -97,6 +97,7 @@ export default async function DashboardPage() {
       <ProDashboardExtras
         budgets={budgets}
         monthlyGoal={monthlyGoal}
+        userId={user.id}
         stats={
           <>
             <div className="stat-card p-5">

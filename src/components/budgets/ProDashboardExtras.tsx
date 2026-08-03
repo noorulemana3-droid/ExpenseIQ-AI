@@ -11,6 +11,7 @@ type ProDashboardExtrasProps = {
   budgets: BudgetView[];
   monthlyGoal: MonthlyGoalView | null;
   stats: ReactNode;
+  userId?: string | null;
 };
 
 /**
@@ -21,8 +22,9 @@ export function ProDashboardExtras({
   budgets,
   monthlyGoal,
   stats,
+  userId,
 }: ProDashboardExtrasProps) {
-  const unlocked = useProUnlocked();
+  const unlocked = useProUnlocked(userId);
 
   if (!unlocked) {
     return (

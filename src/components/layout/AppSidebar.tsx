@@ -26,6 +26,7 @@ import { useEffect, useRef, useState } from "react";
 
 type AppSidebarProps = {
   email?: string | null;
+  userId?: string | null;
 };
 
 const nav = [
@@ -149,9 +150,9 @@ function UserMenu({
   );
 }
 
-export function AppSidebar({ email }: AppSidebarProps) {
+export function AppSidebar({ email, userId }: AppSidebarProps) {
   const pathname = usePathname();
-  const proUnlocked = useProUnlocked();
+  const proUnlocked = useProUnlocked(userId);
 
   return (
     <aside className="flex w-full flex-col border-b border-border bg-[var(--sidebar-bg)] backdrop-blur-xl lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-64 lg:border-b-0 lg:border-r">
@@ -204,7 +205,7 @@ export function AppSidebar({ email }: AppSidebarProps) {
               ? "Budget alerts and monthly goals are live on your dashboard."
               : "Set category budgets and get alerts before you overspend."}
           </p>
-          <UpgradeNowButton />
+          <UpgradeNowButton userId={userId} />
         </div>
 
         <UserMenu email={email} />

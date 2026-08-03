@@ -4,9 +4,13 @@ import { useRouter } from "next/navigation";
 import { unlockPro } from "@/lib/pro-unlock";
 import { useProUnlocked } from "@/hooks/useProUnlocked";
 
-export function UpgradeNowButton() {
+type UpgradeNowButtonProps = {
+  userId?: string | null;
+};
+
+export function UpgradeNowButton({ userId }: UpgradeNowButtonProps) {
   const router = useRouter();
-  const unlocked = useProUnlocked();
+  const unlocked = useProUnlocked(userId);
 
   if (unlocked) {
     return (
@@ -24,7 +28,7 @@ export function UpgradeNowButton() {
     <button
       type="button"
       onClick={() => {
-        unlockPro();
+        unlockPro(userId);
         router.push("/budgets");
       }}
       className="btn-primary inline-flex w-full items-center justify-center rounded-xl px-3 py-2 text-xs font-semibold"

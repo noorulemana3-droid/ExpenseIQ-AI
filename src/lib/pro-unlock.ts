@@ -1,21 +1,28 @@
-/** Soft Pro unlock for portfolio demo (client-side only). */
+/** Soft Pro unlock for portfolio demo (client-side, per user). */
 
-export const PRO_UNLOCK_STORAGE_KEY = "expenseiq-pro-unlocked";
 export const PRO_UNLOCK_EVENT = "expenseiq-pro-unlock";
+const LEGACY_UNLOCK_KEY = "expenseiq-pro-unlocked";
 
-export function isProUnlocked(): boolean {
-  if (typeof window === "undefined") return false;
+function storageKey(userId: string): string {
+  return `expenseiq-pro-unlocked:${userId}`;
+}
+
+export function isProUnlocked(userId?: string | null): boolean {
+  if (typeof window === "undefined" || !userId) return false;
   try {
-    return window.localStorage.getItem(PRO_UNLOCK_STORAGE_KEY) === "1";
+    // Drop the old browser-wide flag so accounts start locked independently.
+    window.localStorage.removeItem(LEGACY_UNLOCK_KEY);
+    return window.localStorage.getItem(storageKey(userId)) === "1";
   } catch {
     return false;
   }
 }
 
-export function unlockPro(): void {
-  if (typeof window === "undefined") return;
+export function unlockPro(userId?: string | null): void {
+  if (typeof window === "undefined" || !userId) return;
   try {
-    window.localStorage.setItem(PRO_UNLOCK_STORAGE_KEY, "1");
+    window.localStorage.removeItem(LEGACY_UNLOCK_KEY);
+    window.localStorage.setItem(storageKey(userId), "1");
     window.dispatchEvent(new Event(PRO_UNLOCK_EVENT));
   } catch {
     // Ignore quota / private mode failures.
