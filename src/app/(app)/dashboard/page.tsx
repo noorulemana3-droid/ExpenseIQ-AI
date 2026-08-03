@@ -9,8 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AiInsightCard } from "@/components/AiInsightCard";
-import { BudgetAlerts } from "@/components/budgets/BudgetAlerts";
-import { MonthlyGoalCard } from "@/components/budgets/MonthlyGoalCard";
+import { ProDashboardExtras } from "@/components/budgets/ProDashboardExtras";
 import { ExpenseList } from "@/components/expenses/ExpenseList";
 import { ExportCsvButton } from "@/components/expenses/ExportCsvButton";
 import { ExtensionSetupHint } from "@/components/ExtensionSetupHint";
@@ -95,103 +94,105 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <BudgetAlerts budgets={budgets} />
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <MonthlyGoalCard goal={monthlyGoal} />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-3">
-          <div className="stat-card p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-muted">
-                  Total Spent This Month
-                </p>
-                <p className="font-amount mt-2 text-2xl font-semibold">
-                  {formatCurrency(monthTotal)}
-                </p>
-                <p
-                  className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${
-                    monthDelta != null && monthDelta > 0
-                      ? "text-danger"
-                      : "text-success"
-                  }`}
-                >
-                  {monthDelta == null ? (
-                    "No prior month to compare"
-                  ) : (
-                    <>
-                      {monthDelta > 0 ? (
-                        <TrendingUp className="h-3.5 w-3.5" aria-hidden />
-                      ) : (
-                        <TrendingDown className="h-3.5 w-3.5" aria-hidden />
-                      )}
-                      {Math.abs(monthDelta)}% vs last month
-                    </>
-                  )}
-                </p>
+      <ProDashboardExtras
+        budgets={budgets}
+        monthlyGoal={monthlyGoal}
+        stats={
+          <>
+            <div className="stat-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-muted">
+                    Total Spent This Month
+                  </p>
+                  <p className="font-amount mt-2 text-2xl font-semibold">
+                    {formatCurrency(monthTotal)}
+                  </p>
+                  <p
+                    className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${
+                      monthDelta != null && monthDelta > 0
+                        ? "text-danger"
+                        : "text-success"
+                    }`}
+                  >
+                    {monthDelta == null ? (
+                      "No prior month to compare"
+                    ) : (
+                      <>
+                        {monthDelta > 0 ? (
+                          <TrendingUp className="h-3.5 w-3.5" aria-hidden />
+                        ) : (
+                          <TrendingDown className="h-3.5 w-3.5" aria-hidden />
+                        )}
+                        {Math.abs(monthDelta)}% vs last month
+                      </>
+                    )}
+                  </p>
+                </div>
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                  <Wallet className="h-5 w-5" aria-hidden />
+                </span>
               </div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                <Wallet className="h-5 w-5" aria-hidden />
-              </span>
             </div>
-          </div>
 
-          <div className="stat-card p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-muted">Transactions</p>
-                <p className="font-amount mt-2 text-2xl font-semibold">
-                  {monthExpenses.length}
-                </p>
-                <p className="mt-2 text-xs font-semibold text-warning">
-                  {expenses.length} total logged
-                </p>
+            <div className="stat-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-muted">Transactions</p>
+                  <p className="font-amount mt-2 text-2xl font-semibold">
+                    {monthExpenses.length}
+                  </p>
+                  <p className="mt-2 text-xs font-semibold text-warning">
+                    {expenses.length} total logged
+                  </p>
+                </div>
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-warning">
+                  <RefreshCw className="h-5 w-5" aria-hidden />
+                </span>
               </div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-warning">
-                <RefreshCw className="h-5 w-5" aria-hidden />
-              </span>
             </div>
-          </div>
 
-          <div className="stat-card p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-muted">Average per Day</p>
-                <p className="font-amount mt-2 text-2xl font-semibold">
-                  {formatCurrency(avgPerDay)}
-                </p>
-                <p className="mt-2 text-xs font-semibold text-success">
-                  Based on {dayOfMonth} day{dayOfMonth === 1 ? "" : "s"} so far
-                </p>
+            <div className="stat-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-muted">
+                    Average per Day
+                  </p>
+                  <p className="font-amount mt-2 text-2xl font-semibold">
+                    {formatCurrency(avgPerDay)}
+                  </p>
+                  <p className="mt-2 text-xs font-semibold text-success">
+                    Based on {dayOfMonth} day{dayOfMonth === 1 ? "" : "s"} so
+                    far
+                  </p>
+                </div>
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-success">
+                  <TrendingUp className="h-5 w-5" aria-hidden />
+                </span>
               </div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-success">
-                <TrendingUp className="h-5 w-5" aria-hidden />
-              </span>
             </div>
-          </div>
 
-          <div className="stat-card p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-muted">Top Category</p>
-                <p className="mt-2 text-2xl font-semibold">
-                  {top?.category ?? "—"}
-                </p>
-                <p className="mt-2 text-xs font-semibold text-accent-cyan">
-                  {top
-                    ? `${formatCurrency(top.total)} (${top.share}%)`
-                    : "No data yet"}
-                </p>
+            <div className="stat-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-muted">Top Category</p>
+                  <p className="mt-2 text-2xl font-semibold">
+                    {top?.category ?? "—"}
+                  </p>
+                  <p className="mt-2 text-xs font-semibold text-accent-cyan">
+                    {top
+                      ? `${formatCurrency(top.total)} (${top.share}%)`
+                      : "No data yet"}
+                  </p>
+                </div>
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-cyan">
+                  <ShoppingBag className="h-5 w-5" aria-hidden />
+                </span>
               </div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-cyan">
-                <ShoppingBag className="h-5 w-5" aria-hidden />
-              </span>
             </div>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">

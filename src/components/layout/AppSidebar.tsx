@@ -18,8 +18,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { UpgradeNowButton } from "@/components/layout/UpgradeNowButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { createClient } from "@/lib/supabase/client";
+import { useProUnlocked } from "@/hooks/useProUnlocked";
 import { useEffect, useRef, useState } from "react";
 
 type AppSidebarProps = {
@@ -149,6 +151,7 @@ function UserMenu({
 
 export function AppSidebar({ email }: AppSidebarProps) {
   const pathname = usePathname();
+  const proUnlocked = useProUnlocked();
 
   return (
     <aside className="flex w-full flex-col border-b border-border bg-[var(--sidebar-bg)] backdrop-blur-xl lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-64 lg:border-b-0 lg:border-r">
@@ -191,16 +194,15 @@ export function AppSidebar({ email }: AppSidebarProps) {
             <Rocket className="h-4 w-4" aria-hidden />
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
           </div>
-          <p className="text-sm font-semibold text-foreground">Upgrade to Pro</p>
-          <p className="text-xs leading-relaxed text-muted">
-            Set category budgets and get alerts before you overspend.
+          <p className="text-sm font-semibold text-foreground">
+            {proUnlocked ? "Pro unlocked" : "Upgrade to Pro"}
           </p>
-          <Link
-            href="/budgets"
-            className="btn-primary inline-flex w-full items-center justify-center rounded-xl px-3 py-2 text-xs font-semibold"
-          >
-            Upgrade Now
-          </Link>
+          <p className="text-xs leading-relaxed text-muted">
+            {proUnlocked
+              ? "Budget alerts and monthly goals are live on your dashboard."
+              : "Set category budgets and get alerts before you overspend."}
+          </p>
+          <UpgradeNowButton />
         </div>
 
         <UserMenu email={email} />
