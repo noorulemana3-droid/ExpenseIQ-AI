@@ -35,21 +35,23 @@
   --body-glow-a: rgba(37, 99, 235, 0.32);
   --body-glow-b: rgba(34, 211, 238, 0.14);
   --sidebar-bg: rgba(6, 13, 28, 0.95);
+  --input-bg: rgba(15, 23, 42, 0.72);
+  --input-placeholder: rgba(148, 163, 184, 0.85);
 }
 
 html.light {
   --background: #f4f7fb;
   --foreground: #0f172a;
   --card: #ffffff;
-  --card-elevated: rgba(255, 255, 255, 0.92);
-  --muted: #64748b;
+  --card-elevated: rgba(255, 255, 255, 0.96);
+  --muted: #475569;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-secondary: #4f46e5;
   --accent-cyan: #0891b2;
   --accent-soft: rgba(37, 99, 235, 0.1);
   --accent-ink: #1e3a8a;
-  --border: rgba(15, 23, 42, 0.12);
+  --border: rgba(15, 23, 42, 0.14);
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.1);
   --success: #16a34a;
@@ -57,15 +59,17 @@ html.light {
   --warning: #d97706;
   --warning-bg: rgba(217, 119, 6, 0.1);
   --warning-border: rgba(217, 119, 6, 0.3);
-  --surface-muted: rgba(241, 245, 249, 0.9);
+  --surface-muted: rgba(241, 245, 249, 0.95);
   --live: #16a34a;
   --ring: #2563eb;
   --gradient-brand: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #0891b2 100%);
-  --glass-card-bg: rgba(255, 255, 255, 0.88);
-  --stat-card-bg: rgba(255, 255, 255, 0.92);
-  --body-glow-a: rgba(37, 99, 235, 0.12);
-  --body-glow-b: rgba(8, 145, 178, 0.08);
-  --sidebar-bg: rgba(255, 255, 255, 0.92);
+  --glass-card-bg: #ffffff;
+  --stat-card-bg: #ffffff;
+  --body-glow-a: rgba(37, 99, 235, 0.1);
+  --body-glow-b: rgba(8, 145, 178, 0.07);
+  --sidebar-bg: rgba(255, 255, 255, 0.96);
+  --input-bg: #ffffff;
+  --input-placeholder: #64748b;
 }
 
 @theme inline {
@@ -144,6 +148,12 @@ body::before {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
 }
 
+html.light .glass-card,
+html.light .stat-card,
+html.light .surface-panel {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
 .btn-primary {
   background: var(--gradient-brand);
   color: white;
@@ -170,20 +180,51 @@ body::before {
   background: rgba(148, 163, 184, 0.2);
 }
 
+html.light .btn-secondary {
+  background: #f1f5f9;
+}
+
+html.light .btn-secondary:hover {
+  background: #e2e8f0;
+}
+
 .input-field {
-  background: rgba(15, 23, 42, 0.65);
+  background: var(--input-bg);
   border: 1px solid var(--border);
   color: var(--foreground);
+  color-scheme: inherit;
 }
 
 .input-field::placeholder {
-  color: color-mix(in srgb, var(--muted) 80%, transparent);
+  color: var(--input-placeholder);
+  opacity: 1;
 }
 
 .input-field:focus {
   outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 1px;
   border-color: var(--accent);
+}
+
+html.light .input-field {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+html.light .input-field::placeholder {
+  color: #64748b;
+}
+
+html.light .input-field:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+html.light select.input-field option {
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .brand-mark {

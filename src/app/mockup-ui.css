@@ -10,6 +10,12 @@
   color: #93c5fd;
 }
 
+html.light .glow-icon {
+  background: radial-gradient(circle at 30% 30%, rgba(59, 130, 246, 0.25), rgba(226, 232, 240, 0.95));
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+  color: #1d4ed8;
+}
+
 .card-featured {
   border-color: rgba(59, 130, 246, 0.55);
   box-shadow:
