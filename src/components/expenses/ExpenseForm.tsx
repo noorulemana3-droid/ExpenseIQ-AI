@@ -70,7 +70,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     const result = await Tesseract.recognize(file, "eng", {
       logger: () => undefined,
     });
-    return parseReceiptFromText(result.data.text || "", file.name);
+    const text = result.data.text || "";
+    return {
+      text,
+      fields: parseReceiptFromText(text, file.name),
+    };
   }
 
   async function handleReceiptScan(file: File | null) {
@@ -80,30 +84,39 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     setError(null);
 
     try {
-      let filledAmount: number | null = null;
+      let titleValue = "";
+      let amountValue: number | null = null;
+      let categoryValue = "Other";
+      let notesValue = "";
+      let ocrText = "";
       let sourceLabel = "scan";
 
-      // 1) Client OCR — works without OpenAI and fills amount from image text
+      // 1) On-device OCR for images
       if (file.type.startsWith("image/")) {
         try {
           setSuggestionNote("Reading receipt text…");
           const local = await scanWithTesseract(file);
-          if (local.title) setTitle(local.title);
-          if (local.amount != null && local.amount > 0) {
-            filledAmount = local.amount;
-            setAmount(String(local.amount));
-          }
-          if (local.category) setCategory(local.category);
-          if (local.notes) setNotes(local.notes);
+          ocrText = local.text;
+          titleValue = local.fields.title;
+          amountValue = local.fields.amount;
+          categoryValue = local.fields.category;
+          notesValue = local.fields.notes;
           sourceLabel = "on-device OCR";
+
+          if (titleValue) setTitle(titleValue);
+          if (amountValue != null) setAmount(String(amountValue));
+          if (categoryValue) setCategory(categoryValue);
+          setNotes(notesValue);
         } catch {
-          // Fall through to API
+          // Continue to API
         }
       }
 
-      // 2) Server AI (OpenAI) may refine title/category/amount when keyed
+      // 2) Server: OpenAI refine, or re-parse using client OCR text
       const body = new FormData();
       body.set("file", file);
+      if (ocrText.trim()) body.set("ocrText", ocrText);
+
       const response = await fetch("/api/ai/ocr-receipt", {
         method: "POST",
         body,
@@ -119,24 +132,55 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       };
 
       if (response.ok) {
-        if (data.title) setTitle(data.title);
-        if (data.amount != null && Number(data.amount) > 0) {
-          filledAmount = Number(data.amount);
-          setAmount(String(data.amount));
-          sourceLabel = data.source === "openai" ? "AI" : sourceLabel;
+        const apiAmount =
+          data.amount != null && Number(data.amount) > 0
+            ? Number(data.amount)
+            : null;
+        const apiIsAi = data.source === "openai";
+        const apiHasAmount = apiAmount != null;
+
+        // Only let AI overwrite; heuristic must not wipe good OCR results
+        if (apiIsAi || (!amountValue && apiHasAmount)) {
+          if (data.title && data.title.toLowerCase() !== "receipt") {
+            titleValue = data.title;
+            setTitle(data.title);
+          }
+          if (apiHasAmount) {
+            amountValue = apiAmount;
+            setAmount(String(apiAmount));
+            sourceLabel = apiIsAi ? "AI" : sourceLabel;
+          }
+          if (data.category) {
+            categoryValue = data.category;
+            setCategory(data.category);
+          }
+          if (apiIsAi && data.notes != null) {
+            notesValue = data.notes;
+            setNotes(data.notes);
+          } else if (!notesValue && data.notes) {
+            notesValue = data.notes;
+            setNotes(data.notes);
+          }
         }
-        if (data.category) setCategory(data.category);
-        if (data.notes) setNotes(data.notes);
-      } else if (filledAmount == null) {
+      } else if (amountValue == null && !titleValue) {
         setSuggestionNote(data.error || "Could not read receipt.");
         return;
       }
 
-      if (filledAmount != null && filledAmount > 0) {
+      // Final clean notes — never keep contradictory failure text if amount exists
+      if (amountValue != null) {
+        const cleanedNotes = notesValue
+          .replace(/\(Could not read[^)]*\)/gi, "")
+          .replace(/amount unclear[^\n]*/gi, "")
+          .replace(/enter it manually[^\n]*/gi, "")
+          .trim();
+        notesValue = cleanedNotes || "Scanned from receipt.";
+        setNotes(notesValue);
         setSuggestionNote(
-          `Receipt scanned (${sourceLabel}) — amount ${filledAmount} filled. Review fields, then save.`,
+          `Receipt scanned (${sourceLabel}) — amount ${amountValue} filled. Review, then save.`,
         );
       } else {
+        setNotes("");
         setSuggestionNote(
           "Could not read the total from this receipt — please type the amount, then save.",
         );

@@ -27,7 +27,7 @@ export function coerceAmount(value: unknown): number | null {
 
   const moneyMatches = [
     ...trimmed.matchAll(
-      /[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+)/g,
+      /[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+(?:\.\d+)?)/g,
     ),
   ];
   const raw =
@@ -41,34 +41,93 @@ export function coerceAmount(value: unknown): number | null {
     } else {
       normalized = normalized.replace(/\./g, "").replace(",", ".");
     }
-  } else if (normalized.includes(",")) {
+  } else if ((normalized.match(/,/g) || []).length === 1) {
     normalized = normalized.replace(",", ".");
+  } else {
+    normalized = normalized.replace(/,/g, "");
   }
 
   const parsed = Number(normalized);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  // Ignore absurd OCR junk / phone-like numbers
+  if (parsed > 1_000_000) return null;
   return Math.round(parsed * 100) / 100;
 }
 
-export function extractAmountFromText(text: string): number | null {
-  const patterns = [
-    /(?:grand\s*total|amount\s*due|balance\s*due|total\s*due|total\s*amount|net\s*total|total)[:\s]*[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+)/gi,
-    /[$€£]\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/g,
-    /\b(\d+[.,]\d{2})\b/g,
-  ];
+type AmountHit = { value: number; score: number; index: number };
 
-  const candidates: number[] = [];
-  for (const pattern of patterns) {
-    for (const match of text.matchAll(pattern)) {
-      const value = coerceAmount(match[1]);
-      if (value != null) candidates.push(value);
-    }
+function scoreAmountCandidate(
+  value: number,
+  contextLine: string,
+  globalIndex: number,
+  textLength: number,
+): number {
+  let score = 0;
+  const line = contextLine.toLowerCase();
+
+  if (
+    /grand\s*total|amount\s*due|balance\s*due|total\s*due|total\s*amount|net\s*total|payable|paid/.test(
+      line,
+    )
+  ) {
+    score += 40;
+  } else if (/\btotal\b/.test(line) && !/sub\s*total|subtotal/.test(line)) {
+    score += 30;
+  } else if (/sub\s*total|subtotal/.test(line)) {
+    score += 5;
   }
 
-  if (candidates.length === 0) return null;
-  // Prefer larger values that look like totals (not tiny line items like 0.15 tax).
-  const sorted = [...candidates].sort((a, b) => b - a);
-  return sorted[0] ?? null;
+  if (/[$€£]/.test(contextLine)) score += 8;
+  if (/\d+[.,]\d{2}\b/.test(contextLine)) score += 12; // money-like decimals
+  if (value >= 1 && value < 100_000) score += 4;
+
+  // Prefer amounts appearing later on the receipt (totals usually at bottom)
+  score += Math.round((globalIndex / Math.max(textLength, 1)) * 10);
+
+  // Penalize tax/change/qty noise
+  if (/\btax\b|\bvat\b|\bgst\b|\bchange\b|\bqty\b|\bquantity\b/.test(line)) {
+    score -= 15;
+  }
+  if (value < 0.5) score -= 10;
+  if (/^\d{10,}$/.test(String(Math.trunc(value)))) score -= 50;
+
+  return score;
+}
+
+/** Pick the most likely TOTAL from OCR text. */
+export function extractAmountFromText(text: string): number | null {
+  const lines = text.split(/\r?\n/);
+  const hits: AmountHit[] = [];
+
+  const labeled =
+    /(?:grand\s*total|amount\s*due|balance\s*due|total\s*due|total\s*amount|net\s*total|amount\s*payable|total(?:\s*paid)?|payable)[:\s#-]*[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+(?:\.\d+)?)/gi;
+  const money =
+    /[$€£]\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/g;
+  const decimal = /\b(\d{1,6}[.,]\d{2})\b/g;
+
+  let cursor = 0;
+  for (const line of lines) {
+    const patterns = [labeled, money, decimal];
+    for (const pattern of patterns) {
+      pattern.lastIndex = 0;
+      for (const match of line.matchAll(pattern)) {
+        const value = coerceAmount(match[1]);
+        if (value == null) continue;
+        const index = cursor + (match.index ?? 0);
+        hits.push({
+          value,
+          index,
+          score: scoreAmountCandidate(value, line, index, text.length),
+        });
+      }
+    }
+    cursor += line.length + 1;
+  }
+
+  if (hits.length === 0) return null;
+
+  hits.sort((a, b) => b.score - a.score || b.index - a.index);
+  return hits[0]?.value ?? null;
 }
 
 function extractTitle(text: string, fileName: string): string {
@@ -76,10 +135,16 @@ function extractTitle(text: string, fileName: string): string {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length >= 3 && line.length <= 80);
+
   const skip =
-    /total|subtotal|tax|amount|date|receipt|thank|visa|mastercard|change|tel|phone|www|http/i;
+    /total|subtotal|tax|amount|date|receipt|thank|visa|mastercard|change|tel|phone|www|http|invoice|cash|card|qty|quantity|item/i;
+
   const candidate = lines.find(
-    (line) => !skip.test(line) && !/^\d/.test(line) && /[a-zA-Z]/.test(line),
+    (line) =>
+      !skip.test(line) &&
+      !/^\d/.test(line) &&
+      /[a-zA-Z]{3,}/.test(line) &&
+      line.toLowerCase() !== "receipt",
   );
   if (candidate) return candidate.slice(0, 120);
 
@@ -87,7 +152,10 @@ function extractTitle(text: string, fileName: string): string {
     .replace(/\.[^.]+$/, "")
     .replace(/[_-]+/g, " ")
     .trim();
-  return fromFile ? fromFile.slice(0, 120) : "Receipt expense";
+  if (fromFile && fromFile.toLowerCase() !== "receipt") {
+    return fromFile.slice(0, 120);
+  }
+  return "Receipt expense";
 }
 
 function suggestCategoryFromText(blob: string): ExpenseCategory {
@@ -103,6 +171,8 @@ function suggestCategoryFromText(blob: string): ExpenseCategory {
       "meal",
       "burger",
       "kitchen",
+      "bakery",
+      "diner",
     ],
     Transport: ["uber", "taxi", "fuel", "gas", "parking", "transit", "petrol"],
     Shopping: ["amazon", "store", "mall", "market", "retail", "mart"],
@@ -120,6 +190,18 @@ function suggestCategoryFromText(blob: string): ExpenseCategory {
   return "Other";
 }
 
+function buildCleanNotes(text: string, amountFound: boolean): string {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned || cleaned.toLowerCase() === "receipt") {
+    return amountFound ? "Scanned from receipt." : "";
+  }
+  // Keep a short snippet only — never the failure banner here
+  const snippet = cleaned.slice(0, 220);
+  return amountFound
+    ? `Scanned from receipt. ${snippet}`
+    : `Scanned text (amount unclear): ${snippet}`;
+}
+
 /** Parse OCR / plain text into expense form fields. */
 export function parseReceiptFromText(
   text: string,
@@ -129,13 +211,12 @@ export function parseReceiptFromText(
   const title = extractTitle(cleaned, fileName);
   const amount = extractAmountFromText(cleaned);
   const category = suggestCategoryFromText(`${title}\n${cleaned}`);
+  const amountFound = amount != null;
   return {
     title,
     amount,
     category,
-    notes: cleaned
-      ? `Scanned from receipt:\n${cleaned.slice(0, 400)}`
-      : "",
-    amountFound: amount != null,
+    notes: buildCleanNotes(cleaned, amountFound),
+    amountFound,
   };
 }

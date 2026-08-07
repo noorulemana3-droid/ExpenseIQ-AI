@@ -27,7 +27,7 @@ async function ocrWithOpenAI(
   mimeType: string,
   fileName: string,
 ): Promise<ReceiptOcrResult | null> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return null;
 
   try {
@@ -49,7 +49,7 @@ Return ONLY JSON with keys:
 - title (string): merchant or main purchase name
 - amount (number): the FINAL total paid / grand total as a JSON number (not a string). Prefer "Total", "Amount Due", or "Grand Total" over subtotal/tax.
 - category (string): one of ${EXPENSE_CATEGORIES.join(", ")}
-- notes (string): short optional notes
+- notes (string): one short sentence, no failure warnings
 If the total is unclear, set amount to null.`,
           },
           {
@@ -93,13 +93,18 @@ If the total is unclear, set amount to null.`,
         [parsed.notes, parsed.title, raw].filter(Boolean).join("\n"),
       );
 
+    const amountFound = amount != null;
+    const notes = (parsed.notes ?? "").slice(0, 500);
+
     return {
-      title: (parsed.title || fileName).slice(0, 120),
+      title: (parsed.title || "Receipt expense").slice(0, 120),
       amount,
       category,
-      notes: (parsed.notes ?? "").slice(0, 500),
+      notes: amountFound
+        ? notes || "Scanned from receipt."
+        : notes || "Amount unclear from receipt.",
       source: "openai",
-      amountFound: amount != null,
+      amountFound,
     };
   } catch {
     return null;
@@ -117,28 +122,23 @@ export async function parseReceiptImage(options: {
 
   if (mimeType.startsWith("image/")) {
     const fromAi = await ocrWithOpenAI(base64, mimeType, fileName);
-    if (fromAi) {
-      if (!fromAi.amountFound) {
-        fromAi.notes =
-          `${fromAi.notes}\n(Could not read total amount — enter it manually.)`.trim();
-      }
-      return fromAi;
-    }
+    if (fromAi) return fromAi;
   }
 
-  const text =
-    textHint ||
-    (mimeType === "application/pdf"
-      ? `PDF receipt ${fileName}`
-      : fileName.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
-
-  const heuristic = parseReceiptFromText(text, fileName);
-  if (!heuristic.amountFound) {
-    heuristic.notes =
-      `${heuristic.notes}\n(Could not read amount — enter it manually. Clear photo receipts work best.)`.trim();
+  // Prefer client-provided OCR text over filename heuristics
+  const text = (textHint ?? "").trim();
+  if (text) {
+    const fromHint = parseReceiptFromText(text, fileName);
+    return { ...fromHint, source: "heuristic" };
   }
+
+  // No OCR text and no OpenAI → cannot invent an amount from filename alone
   return {
-    ...heuristic,
+    title: "Receipt expense",
+    amount: null,
+    category: "Other",
+    notes: "",
     source: "heuristic",
+    amountFound: false,
   };
 }

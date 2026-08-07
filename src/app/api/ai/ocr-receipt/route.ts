@@ -15,7 +15,7 @@ const ALLOWED = new Set([
 
 /**
  * POST /api/ai/ocr-receipt
- * multipart form: file (image/pdf)
+ * multipart form: file (image/pdf), optional ocrText from client OCR
  */
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -54,11 +54,13 @@ export async function POST(request: Request) {
     );
   }
 
+  const ocrText = String(form.get("ocrText") ?? "").trim();
   const buffer = Buffer.from(await file.arrayBuffer());
   const result = await parseReceiptImage({
     buffer,
     mimeType,
     fileName: file.name || "receipt",
+    textHint: ocrText || undefined,
   });
 
   return NextResponse.json(result);
