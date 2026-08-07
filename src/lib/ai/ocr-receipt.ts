@@ -1,5 +1,5 @@
 /**
- * Receipt OCR assist — OpenAI Vision when keyed, else lightweight text/heuristic fallback.
+ * Receipt OCR assist — OpenAI Vision when keyed, else text/heuristic fallback.
  */
 
 import {
@@ -7,6 +7,11 @@ import {
   type ExpenseCategory,
 } from "@/types/expense";
 import { suggestCategory } from "@/lib/ai/suggest-category";
+import {
+  coerceAmount,
+  extractAmountFromText,
+  parseReceiptFromText,
+} from "@/lib/ai/receipt-parse";
 
 export type ReceiptOcrResult = {
   title: string;
@@ -16,109 +21,6 @@ export type ReceiptOcrResult = {
   source: "openai" | "heuristic";
   amountFound: boolean;
 };
-
-/** Coerce model / OCR values like 12.5, "12.50", "$12.50", "1,250.00" into a number. */
-export function coerceAmount(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-    return Math.round(value * 100) / 100;
-  }
-  if (typeof value !== "string") return null;
-
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  // Prefer last money-looking token (often the total on a receipt line).
-  const moneyMatches = [
-    ...trimmed.matchAll(/[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+)/g),
-  ];
-  const raw = moneyMatches.at(-1)?.[1] ?? trimmed.replace(/[^0-9.,]/g, "");
-  if (!raw) return null;
-
-  let normalized = raw;
-  if (normalized.includes(",") && normalized.includes(".")) {
-    // 1,250.00 → 1250.00  |  1.250,00 → 1250.00
-    if (normalized.lastIndexOf(".") > normalized.lastIndexOf(",")) {
-      normalized = normalized.replace(/,/g, "");
-    } else {
-      normalized = normalized.replace(/\./g, "").replace(",", ".");
-    }
-  } else if (normalized.includes(",")) {
-    normalized = normalized.replace(",", ".");
-  }
-
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return Math.round(parsed * 100) / 100;
-}
-
-function extractAmount(text: string): number | null {
-  const patterns = [
-    /(?:grand\s*total|amount\s*due|balance\s*due|total\s*due|total)[:\s]*[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+)/i,
-    /[$€£]\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/,
-    /\b(\d+[.,]\d{2})\b/,
-  ];
-  for (const pattern of patterns) {
-    const match = text.match(pattern);
-    if (match?.[1]) {
-      const value = coerceAmount(match[1]);
-      if (value != null) return value;
-    }
-  }
-  return null;
-}
-
-function extractTitle(text: string, fileName: string): string {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length >= 3 && line.length <= 80);
-  const skip =
-    /total|subtotal|tax|amount|date|receipt|thank|visa|mastercard|change/i;
-  const candidate = lines.find(
-    (line) => !skip.test(line) && !/^\d/.test(line),
-  );
-  if (candidate) return candidate.slice(0, 120);
-
-  const fromFile = fileName
-    .replace(/\.[^.]+$/, "")
-    .replace(/[_-]+/g, " ")
-    .trim();
-  return fromFile ? fromFile.slice(0, 120) : "Receipt expense";
-}
-
-function heuristicFromText(text: string, fileName: string): ReceiptOcrResult {
-  const title = extractTitle(text, fileName);
-  const amount = extractAmount(text);
-  const category = suggestCategorySync(title + " " + text);
-  return {
-    title,
-    amount,
-    category,
-    notes: text.trim() ? `OCR notes:\n${text.trim().slice(0, 400)}` : "",
-    source: "heuristic",
-    amountFound: amount != null,
-  };
-}
-
-function suggestCategorySync(blob: string): ExpenseCategory {
-  const lower = blob.toLowerCase();
-  const map: Record<ExpenseCategory, string[]> = {
-    Food: ["restaurant", "cafe", "grocery", "food", "pizza", "coffee", "meal"],
-    Transport: ["uber", "taxi", "fuel", "gas", "parking", "transit"],
-    Shopping: ["amazon", "store", "mall", "market", "retail"],
-    Bills: ["utility", "electric", "internet", "phone", "rent", "invoice"],
-    Entertainment: ["cinema", "movie", "netflix", "game", "ticket"],
-    Health: ["pharmacy", "clinic", "hospital", "doctor", "dental"],
-    Travel: ["hotel", "airbnb", "flight", "airline", "booking"],
-    Education: ["tuition", "course", "school", "bookstore"],
-    Other: [],
-  };
-  for (const category of EXPENSE_CATEGORIES) {
-    if (category === "Other") continue;
-    if (map[category].some((word) => lower.includes(word))) return category;
-  }
-  return "Other";
-}
 
 async function ocrWithOpenAI(
   base64: string,
@@ -187,12 +89,12 @@ If the total is unclear, set amount to null.`,
 
     const amount =
       coerceAmount(parsed.amount) ??
-      extractAmount(
+      extractAmountFromText(
         [parsed.notes, parsed.title, raw].filter(Boolean).join("\n"),
       );
 
     return {
-      title: (parsed.title || extractTitle("", fileName)).slice(0, 120),
+      title: (parsed.title || fileName).slice(0, 120),
       amount,
       category,
       notes: (parsed.notes ?? "").slice(0, 500),
@@ -230,10 +132,13 @@ export async function parseReceiptImage(options: {
       ? `PDF receipt ${fileName}`
       : fileName.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
 
-  const heuristic = heuristicFromText(text, fileName);
+  const heuristic = parseReceiptFromText(text, fileName);
   if (!heuristic.amountFound) {
     heuristic.notes =
-      `${heuristic.notes}\n(Could not read amount — enter it manually. Clear image receipts work best with AI enabled.)`.trim();
+      `${heuristic.notes}\n(Could not read amount — enter it manually. Clear photo receipts work best.)`.trim();
   }
-  return heuristic;
+  return {
+    ...heuristic,
+    source: "heuristic",
+  };
 }

@@ -8,6 +8,7 @@ import {
   type ActionResult,
 } from "@/app/actions/expenses";
 import { broadcastExpenseChange } from "@/lib/supabase";
+import { parseReceiptFromText } from "@/lib/ai/receipt-parse";
 import { EXPENSE_CATEGORIES, type ExpenseView } from "@/types/expense";
 import { toDateInputValue } from "@/utils/format";
 
@@ -64,6 +65,14 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     }
   }
 
+  async function scanWithTesseract(file: File) {
+    const Tesseract = (await import("tesseract.js")).default;
+    const result = await Tesseract.recognize(file, "eng", {
+      logger: () => undefined,
+    });
+    return parseReceiptFromText(result.data.text || "", file.name);
+  }
+
   async function handleReceiptScan(file: File | null) {
     if (!file) return;
     setScanning(true);
@@ -71,6 +80,28 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     setError(null);
 
     try {
+      let filledAmount: number | null = null;
+      let sourceLabel = "scan";
+
+      // 1) Client OCR — works without OpenAI and fills amount from image text
+      if (file.type.startsWith("image/")) {
+        try {
+          setSuggestionNote("Reading receipt text…");
+          const local = await scanWithTesseract(file);
+          if (local.title) setTitle(local.title);
+          if (local.amount != null && local.amount > 0) {
+            filledAmount = local.amount;
+            setAmount(String(local.amount));
+          }
+          if (local.category) setCategory(local.category);
+          if (local.notes) setNotes(local.notes);
+          sourceLabel = "on-device OCR";
+        } catch {
+          // Fall through to API
+        }
+      }
+
+      // 2) Server AI (OpenAI) may refine title/category/amount when keyed
       const body = new FormData();
       body.set("file", file);
       const response = await fetch("/api/ai/ocr-receipt", {
@@ -87,33 +118,27 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         amountFound?: boolean;
       };
 
-      if (!response.ok) {
+      if (response.ok) {
+        if (data.title) setTitle(data.title);
+        if (data.amount != null && Number(data.amount) > 0) {
+          filledAmount = Number(data.amount);
+          setAmount(String(data.amount));
+          sourceLabel = data.source === "openai" ? "AI" : sourceLabel;
+        }
+        if (data.category) setCategory(data.category);
+        if (data.notes) setNotes(data.notes);
+      } else if (filledAmount == null) {
         setSuggestionNote(data.error || "Could not read receipt.");
         return;
       }
 
-      if (data.title) setTitle(data.title);
-      if (data.amount != null && Number(data.amount) > 0) {
-        setAmount(String(data.amount));
-      }
-      if (data.category) setCategory(data.category);
-      if (data.notes) setNotes(data.notes);
-
-      const amountOk =
-        data.amountFound === true ||
-        (data.amount != null && Number(data.amount) > 0);
-
-      if (data.source === "openai" && amountOk) {
+      if (filledAmount != null && filledAmount > 0) {
         setSuggestionNote(
-          `Receipt scanned — title, amount (${data.amount}), and category filled. Review, then save.`,
-        );
-      } else if (amountOk) {
-        setSuggestionNote(
-          `Receipt assist filled amount (${data.amount}) and other fields — review before saving.`,
+          `Receipt scanned (${sourceLabel}) — amount ${filledAmount} filled. Review fields, then save.`,
         );
       } else {
         setSuggestionNote(
-          "Receipt scanned, but total amount was unclear — please enter the amount, then save.",
+          "Could not read the total from this receipt — please type the amount, then save.",
         );
       }
     } catch {
@@ -192,9 +217,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
         />
         <p className="mt-1.5 text-xs text-muted">
-          JPG/PNG up to 4MB. AI reads merchant, <strong>total amount</strong>,
-          and category from the receipt — always editable if something looks
-          off.
+          Clear JPG/PNG works best (up to 4MB). On-device OCR reads the{" "}
+          <strong>total amount</strong>, merchant, and category — you can still
+          edit before saving.
         </p>
         {scanning ? (
           <p className="mt-2 text-xs font-medium text-accent-cyan">
