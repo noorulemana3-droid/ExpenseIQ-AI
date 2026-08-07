@@ -12,9 +12,11 @@ function applyTheme(theme: Theme) {
   if (theme === "light") {
     root.classList.add("light");
     root.classList.remove("dark");
+    root.style.colorScheme = "light";
   } else {
     root.classList.add("dark");
     root.classList.remove("light");
+    root.style.colorScheme = "dark";
   }
   root.dataset.theme = theme;
 }
