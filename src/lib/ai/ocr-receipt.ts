@@ -14,19 +14,54 @@ export type ReceiptOcrResult = {
   category: ExpenseCategory;
   notes: string;
   source: "openai" | "heuristic";
+  amountFound: boolean;
 };
+
+/** Coerce model / OCR values like 12.5, "12.50", "$12.50", "1,250.00" into a number. */
+export function coerceAmount(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return Math.round(value * 100) / 100;
+  }
+  if (typeof value !== "string") return null;
+
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  // Prefer last money-looking token (often the total on a receipt line).
+  const moneyMatches = [
+    ...trimmed.matchAll(/[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+)/g),
+  ];
+  const raw = moneyMatches.at(-1)?.[1] ?? trimmed.replace(/[^0-9.,]/g, "");
+  if (!raw) return null;
+
+  let normalized = raw;
+  if (normalized.includes(",") && normalized.includes(".")) {
+    // 1,250.00 → 1250.00  |  1.250,00 → 1250.00
+    if (normalized.lastIndexOf(".") > normalized.lastIndexOf(",")) {
+      normalized = normalized.replace(/,/g, "");
+    } else {
+      normalized = normalized.replace(/\./g, "").replace(",", ".");
+    }
+  } else if (normalized.includes(",")) {
+    normalized = normalized.replace(",", ".");
+  }
+
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return Math.round(parsed * 100) / 100;
+}
 
 function extractAmount(text: string): number | null {
   const patterns = [
-    /(?:total|amount|grand\s*total|balance\s*due)[:\s]*[$€£]?\s*(\d+[.,]\d{2})/i,
-    /[$€£]\s*(\d+[.,]\d{2})/,
+    /(?:grand\s*total|amount\s*due|balance\s*due|total\s*due|total)[:\s]*[$€£]?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2}|\d+)/i,
+    /[$€£]\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/,
     /\b(\d+[.,]\d{2})\b/,
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
     if (match?.[1]) {
-      const value = Number(match[1].replace(",", "."));
-      if (Number.isFinite(value) && value > 0) return value;
+      const value = coerceAmount(match[1]);
+      if (value != null) return value;
     }
   }
   return null;
@@ -37,8 +72,11 @@ function extractTitle(text: string, fileName: string): string {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length >= 3 && line.length <= 80);
-  const skip = /total|subtotal|tax|amount|date|receipt|thank|visa|mastercard|change/i;
-  const candidate = lines.find((line) => !skip.test(line) && !/^\d/.test(line));
+  const skip =
+    /total|subtotal|tax|amount|date|receipt|thank|visa|mastercard|change/i;
+  const candidate = lines.find(
+    (line) => !skip.test(line) && !/^\d/.test(line),
+  );
   if (candidate) return candidate.slice(0, 120);
 
   const fromFile = fileName
@@ -58,6 +96,7 @@ function heuristicFromText(text: string, fileName: string): ReceiptOcrResult {
     category,
     notes: text.trim() ? `OCR notes:\n${text.trim().slice(0, 400)}` : "",
     source: "heuristic",
+    amountFound: amount != null,
   };
 }
 
@@ -103,14 +142,20 @@ async function ocrWithOpenAI(
         messages: [
           {
             role: "system",
-            content: `Extract expense fields from a receipt image. Return JSON with keys: title (string), amount (number or null), category (one of ${EXPENSE_CATEGORIES.join(", ")}), notes (short string).`,
+            content: `You extract expense data from receipt images.
+Return ONLY JSON with keys:
+- title (string): merchant or main purchase name
+- amount (number): the FINAL total paid / grand total as a JSON number (not a string). Prefer "Total", "Amount Due", or "Grand Total" over subtotal/tax.
+- category (string): one of ${EXPENSE_CATEGORIES.join(", ")}
+- notes (string): short optional notes
+If the total is unclear, set amount to null.`,
           },
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: `Filename: ${fileName}. Extract merchant/title, total amount, best category, and short notes.`,
+                text: `Filename: ${fileName}. Read the receipt and fill title, TOTAL amount (number), category, and notes.`,
               },
               {
                 type: "image_url",
@@ -130,7 +175,7 @@ async function ocrWithOpenAI(
     const raw = data.choices?.[0]?.message?.content?.trim() ?? "";
     const parsed = JSON.parse(raw) as {
       title?: string;
-      amount?: number | null;
+      amount?: unknown;
       category?: string;
       notes?: string;
     };
@@ -141,9 +186,10 @@ async function ocrWithOpenAI(
       ) ?? (await suggestCategory(String(parsed.title ?? fileName)));
 
     const amount =
-      typeof parsed.amount === "number" && parsed.amount > 0
-        ? parsed.amount
-        : null;
+      coerceAmount(parsed.amount) ??
+      extractAmount(
+        [parsed.notes, parsed.title, raw].filter(Boolean).join("\n"),
+      );
 
     return {
       title: (parsed.title || extractTitle("", fileName)).slice(0, 120),
@@ -151,6 +197,7 @@ async function ocrWithOpenAI(
       category,
       notes: (parsed.notes ?? "").slice(0, 500),
       source: "openai",
+      amountFound: amount != null,
     };
   } catch {
     return null;
@@ -168,7 +215,13 @@ export async function parseReceiptImage(options: {
 
   if (mimeType.startsWith("image/")) {
     const fromAi = await ocrWithOpenAI(base64, mimeType, fileName);
-    if (fromAi) return fromAi;
+    if (fromAi) {
+      if (!fromAi.amountFound) {
+        fromAi.notes =
+          `${fromAi.notes}\n(Could not read total amount — enter it manually.)`.trim();
+      }
+      return fromAi;
+    }
   }
 
   const text =
@@ -178,9 +231,9 @@ export async function parseReceiptImage(options: {
       : fileName.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
 
   const heuristic = heuristicFromText(text, fileName);
-  if (!heuristic.amount) {
+  if (!heuristic.amountFound) {
     heuristic.notes =
-      `${heuristic.notes}\n(Could not read amount — enter it manually.)`.trim();
+      `${heuristic.notes}\n(Could not read amount — enter it manually. Clear image receipts work best with AI enabled.)`.trim();
   }
   return heuristic;
 }

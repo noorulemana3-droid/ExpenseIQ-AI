@@ -84,6 +84,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         category?: string;
         notes?: string;
         source?: string;
+        amountFound?: boolean;
       };
 
       if (!response.ok) {
@@ -92,14 +93,29 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       }
 
       if (data.title) setTitle(data.title);
-      if (data.amount != null) setAmount(String(data.amount));
+      if (data.amount != null && Number(data.amount) > 0) {
+        setAmount(String(data.amount));
+      }
       if (data.category) setCategory(data.category);
       if (data.notes) setNotes(data.notes);
-      setSuggestionNote(
-        data.source === "openai"
-          ? "Receipt scanned with AI — review fields, then save."
-          : "Receipt assist applied — review/edit fields (amount may need a manual check).",
-      );
+
+      const amountOk =
+        data.amountFound === true ||
+        (data.amount != null && Number(data.amount) > 0);
+
+      if (data.source === "openai" && amountOk) {
+        setSuggestionNote(
+          `Receipt scanned — title, amount (${data.amount}), and category filled. Review, then save.`,
+        );
+      } else if (amountOk) {
+        setSuggestionNote(
+          `Receipt assist filled amount (${data.amount}) and other fields — review before saving.`,
+        );
+      } else {
+        setSuggestionNote(
+          "Receipt scanned, but total amount was unclear — please enter the amount, then save.",
+        );
+      }
     } catch {
       setSuggestionNote("Could not read receipt.");
     } finally {
@@ -176,8 +192,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
         />
         <p className="mt-1.5 text-xs text-muted">
-          JPG/PNG/PDF up to 4MB. AI fills title, amount, and category when
-          possible — always editable.
+          JPG/PNG up to 4MB. AI reads merchant, <strong>total amount</strong>,
+          and category from the receipt — always editable if something looks
+          off.
         </p>
         {scanning ? (
           <p className="mt-2 text-xs font-medium text-accent-cyan">
